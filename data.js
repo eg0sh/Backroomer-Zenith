@@ -449,7 +449,7 @@ const DATA = (() => {
     // Вставить перед блоком "5. SCP-БАЗА" и добавить `atlas` в return: return { meta, themes, arion, sentinel, atlas, scp, orgs };
 
     const atlasPhases = [
-        { id: 'A1', label: 'Парк TEL и аренда', startDate: '2026-11-28', endDate: null, budget: 0 },
+        { id: 'A1', label: 'Парк TEL и аренда', startDate: null, endDate: null, budget: 0 },
         { id: 'A2', label: 'Промышленный фундамент', startDate: null, endDate: null, budget: 0 },
         { id: 'A3', label: 'Автотехника и прицепы', startDate: null, endDate: null, budget: 0 },
         { id: 'A4', label: 'Железные дороги', startDate: null, endDate: null, budget: 0 },
@@ -462,7 +462,7 @@ const DATA = (() => {
 
     const atlasSubPhases = [
         // ===== A1. ПАРК TEL И АРЕНДА =====
-        { id: 'A1.1', phaseId: 'A1', name: 'Задействование TEL на объектах Arion', startDate: '2026-11-28', endDate: null, pct: 10,
+        { id: 'A1.1', phaseId: 'A1', name: 'Задействование TEL на объектах Arion', startDate: null, endDate: null, pct: 0,
             description: 'Использование 70 тягачей TEL на стройке и в логистике Arion. 50 машин выполняют негабаритные перевозки (колонны, турбины, модули завода СПГ), 20 машин возят катализаторы, реагенты и запчасти. Не производство, а распределение и монетизация уже имеющихся активов.',
             characteristics: '50 TEL на негабарите: экономия $500 млн – $1 млрд на аренде тяжёлой техники. 20 TEL на логистике: $100–150 млн/год экономии. Грузоподъёмность связки тягач + платформа до 120 т, работа в две смены.',
             dependencies: [] },
