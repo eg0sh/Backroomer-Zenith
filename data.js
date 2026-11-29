@@ -1080,15 +1080,15 @@ const atlasSubPhases = [
 
     // 5. SOLARIS
     const solarisPhases = [
-        { id: 'S1', label: 'Научный фундамент и изучение космоса', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'S2', label: 'Космодром и стартовая инфраструктура', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'S3', label: 'Ракетная промышленность и носители', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'S4', label: 'Наземное управление, связь и слежение', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'S5', label: 'Первые запуски и спутниковые группировки', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'S6', label: 'Пилотируемая программа', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'S7', label: 'Орбитальная инфраструктура', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'S8', label: 'Луна и дальний космос', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'S9', label: 'Орбитальная индустриализация и узловая станция', startDate: null, endDate: null, budget: 0, spent: 0 }
+        { id: 'S1', label: 'Научный фундамент и изучение космоса', startDate: null, endDate: null, budget: 0, spent: 0, hidden: false },
+        { id: 'S2', label: 'Космодром и стартовая инфраструктура', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'S3', label: 'Ракетная промышленность и носители', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'S4', label: 'Наземное управление, связь и слежение', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'S5', label: 'Первые запуски и спутниковые группировки', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'S6', label: 'Пилотируемая программа', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'S7', label: 'Орбитальная инфраструктура', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'S8', label: 'Луна и дальний космос', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'S9', label: 'Орбитальная индустриализация и узловая станция', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true }
     ];
     
     const solarisSubPhases = [
