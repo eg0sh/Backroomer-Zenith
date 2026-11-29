@@ -424,17 +424,15 @@
         }
         .timeline-track {
             position: relative;
+            height: 130px;
             width: 100%;
             padding: 0 40px;
         }
-        .timeline-row {
-            position: relative;
-            height: 130px;
         .timeline-line {
             position: absolute;
             top: 50%;
-            left: 0;
-            right: 0;
+            left: 40px;
+            right: 40px;
             height: 5px;
             background: var(--line-bg);
             border-radius: 4px;
@@ -725,6 +723,8 @@
             .top-menu .nav-links { justify-content: center; }
             .dashboard { padding: 16px 12px; }
             .header-left h1 { font-size:38px; }
+            .timeline-track { height: 90px; padding: 0 22px; }
+            .timeline-line { left: 22px; right: 22px; }
             .timeline-dot { width: 46px; height: 46px; }
             .timeline-dot .dot-pct { font-size: 12px; }
             .timeline-dot .dot-label { font-size: 7px; max-width: 40px; }
@@ -743,13 +743,19 @@
             .timeline-dot .dot-label { display: none; }
             .modal { padding: 20px; }
         }
-        @media (max-width: 600px) {
-            .timeline-track { height: auto; padding: 0 14px; }
-            .timeline-row { height: 84px; }
-            .timeline-dot { width: 54px; height: 54px; border-width: 1px; }
-            .timeline-dot .dot-pct { font-size: 13px; }
-            .timeline-dot .dot-label { display: block; font-size: 7px; max-width: 48px; }
+
+        /* Круги в один ряд: размер подстраивается под ширину экрана */
+        .timeline-track { container-type: inline-size; }
+        .timeline-dot {
+            width: min(80px, calc(11cqw - 4px));
+            height: min(80px, calc(11cqw - 4px));
         }
+        .timeline-dot .dot-pct { font-size: clamp(8px, 2.4cqw, 18px); }
+        .timeline-dot .dot-label { font-size: clamp(6px, 1.3cqw, 9px); max-width: calc(11cqw - 10px); }
+        @container (max-width: 520px) {
+            .timeline-dot .dot-label { display: none; }
+        }
+
         @media print {
             .export-bar, .theme-btn, .update-time, .stat-badge .label, .top-menu { display:none; }
             body { background:#fff; color:#000; }
@@ -807,7 +813,9 @@
 
         <!-- ===== TIMELINE ===== -->
         <div class="timeline-wrapper">
-            <div class="timeline-track" id="timelineTrack"></div>
+            <div class="timeline-track" id="timelineTrack">
+                <div class="timeline-line" id="timelineLine"></div>
+                <!-- dots будут вставлены JS -->
             </div>
             <div class="info-panel" id="infoPanel">
                 <span class="info-placeholder">Нажмите на кружок, чтобы увидеть информацию</span>
@@ -937,88 +945,70 @@
         }
 
         // ===== TIMELINE =====
-        const mobileQuery = window.matchMedia('(max-width: 600px)');
-        
         function renderTimeline() {
             const track = document.getElementById('timelineTrack');
-            track.innerHTML = '';
-        
-            // Компьютер: один ряд. Телефон: два ряда.
-            const half = Math.ceil(phases.length / 2);
-            const rows = mobileQuery.matches
-                ? [phases.slice(0, half), phases.slice(half)]
-                : [phases];
-        
+            // Очищаем старые кружки, но оставляем линию
+            track.querySelectorAll('.timeline-dot').forEach(el => el.remove());
+            const line = document.getElementById('timelineLine');
+            line.querySelectorAll('.seg-fill').forEach(el => el.remove());
+
+            const n = phases.length;
             const leftMargin = 6, rightMargin = 6;
             const range = 100 - leftMargin - rightMargin;
-            const maxN = Math.max(...rows.map(r => r.length));
-            const step = maxN > 1 ? range / (maxN - 1) : 0;
-        
-            rows.forEach(rowPhases => {
-                if (!rowPhases.length) return;
-        
-                const row = document.createElement('div');
-                row.className = 'timeline-row';
-                const line = document.createElement('div');
-                line.className = 'timeline-line';
-                row.appendChild(line);
-        
-                const positions = rowPhases.map((_, i) => maxN === 1 ? 50 : leftMargin + i * step);
-        
-                rowPhases.forEach((phase, i) => {
-                    const progress = getPhaseProgress(phase.id);
-                    const status = getStatusInfo(progress);
-        
-                    const dot = document.createElement('div');
-                    dot.className = `timeline-dot ${status.status}`;
-                    dot.style.left = positions[i] + '%';
-                    dot.dataset.phaseId = phase.id;
-                    dot.setAttribute('tabindex', '0');
-                    dot.setAttribute('role', 'button');
-                    dot.setAttribute('aria-label', `${phase.label}, прогресс ${progress}%`);
-        
-                    const pctSpan = document.createElement('span');
-                    pctSpan.className = 'dot-pct';
-                    pctSpan.textContent = progress + '%';
-                    dot.appendChild(pctSpan);
-        
-                    const labelSpan = document.createElement('span');
-                    labelSpan.className = 'dot-label';
-                    labelSpan.textContent = shortLabel(phase);
-                    dot.appendChild(labelSpan);
-        
-                    dot.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                        showPhaseInfo(phase.id);
-                    });
-                    dot.addEventListener('keydown', function(e) {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            showPhaseInfo(phase.id);
-                        }
-                    });
-        
-                    row.appendChild(dot);
+            const dotPositions = phases.map((_, i) => n === 1 ? 50 : leftMargin + (i / (n - 1)) * range);
+
+            phases.forEach((phase, index) => {
+                const progress = getPhaseProgress(phase.id);
+                const status = getStatusInfo(progress);
+                const x = dotPositions[index];
+
+                const dot = document.createElement('div');
+                dot.className = `timeline-dot ${status.status}`;
+                dot.style.left = x + '%';
+                dot.dataset.phaseId = phase.id;
+                dot.setAttribute('tabindex', '0');
+                dot.setAttribute('role', 'button');
+                dot.setAttribute('aria-label', `${phase.label}, прогресс ${progress}%`);
+
+                const pctSpan = document.createElement('span');
+                pctSpan.className = 'dot-pct';
+                pctSpan.textContent = progress + '%';
+                dot.appendChild(pctSpan);
+
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'dot-label';
+                labelSpan.textContent = shortLabel(phase);
+                dot.appendChild(labelSpan);
+
+                dot.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    showPhaseInfo(phase.id);
                 });
-        
-                // Заливка между кружками i и i+1 = прогресс фазы i
-                for (let i = 0; i < rowPhases.length - 1; i++) {
-                    const progress = getPhaseProgress(rowPhases[i].id);
-                    const fillWidth = (progress / 100) * (positions[i + 1] - positions[i]);
-                    if (fillWidth > 0) {
-                        const fill = document.createElement('div');
-                        fill.className = 'seg-fill';
-                        fill.style.left = positions[i] + '%';
-                        fill.style.width = fillWidth + '%';
-                        line.appendChild(fill);
+                dot.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        showPhaseInfo(phase.id);
                     }
-                }
-        
-                track.appendChild(row);
+                });
+
+                track.appendChild(dot);
             });
+
+            // Заливка сегмента между кружками i и i+1 = прогресс фазы i
+            for (let i = 0; i < n - 1; i++) {
+                const leftPos = dotPositions[i];
+                const segmentWidth = dotPositions[i + 1] - leftPos;
+                const progress = getPhaseProgress(phases[i].id);
+                const fillWidth = (progress / 100) * segmentWidth;
+                if (fillWidth > 0) {
+                    const fill = document.createElement('div');
+                    fill.className = 'seg-fill';
+                    fill.style.left = leftPos + '%';
+                    fill.style.width = fillWidth + '%';
+                    line.appendChild(fill);
+                }
+            }
         }
-        
-        mobileQuery.addEventListener('change', renderTimeline);
 
         // ===== INFO PANEL =====
         function showPhaseInfo(phaseId) {
