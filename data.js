@@ -472,15 +472,15 @@ const DATA = (() => {
 
     // 4. ATLAS
     const atlasPhases = [
-        { id: 'A1', label: 'Площадка, дороги и транспортные узлы', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'A2', label: 'Энергетика и инженерные сети', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'A3', label: 'Сырьё и металлургия', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'A4', label: 'Машиностроительная база', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'A5', label: 'Автомобильный кластер', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'A6', label: 'Железные дороги', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'A7', label: 'Судостроительный кластер', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'A8', label: 'Специальный промышленный кластер', startDate: null, endDate: null, budget: 0, spent: 0 },
-        { id: 'A9', label: 'Авиационный комплекс гражданского назначения', startDate: null, endDate: null, budget: 0, spent: 0 }
+        { id: 'A1', label: 'Площадка, дороги и транспортные узлы', startDate: null, endDate: null, budget: 0, spent: 0, hidden: false },
+        { id: 'A2', label: 'Энергетика и инженерные сети', startDate: null, endDate: null, budget: 0, spent: 0, hidden: false},
+        { id: 'A3', label: 'Сырьё и металлургия', startDate: null, endDate: null, budget: 0, spent: 0, hidden: false },
+        { id: 'A4', label: 'Машиностроительная база', startDate: null, endDate: null, budget: 0, spent: 0, hidden: false },
+        { id: 'A5', label: 'Автомобильный кластер', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'A6', label: 'Железные дороги', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'A7', label: 'Судостроительный кластер', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'A8', label: 'Специальный промышленный кластер', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'A9', label: 'Авиационный комплекс гражданского назначения', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true }
     ];
     
     const atlasSubPhases = [
