@@ -542,6 +542,18 @@
             opacity: 0.55;
         }
 
+        /* Скрытая фаза: кружок виден, но без названия и прогресса */
+        .timeline-dot.locked {
+            background: var(--dot-solid);
+            border: 2px dashed rgba(90, 106, 126, 0.45);
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            color: var(--text-muted);
+            cursor: default;
+        }
+        .timeline-dot.locked .dot-pct { letter-spacing: 1px; opacity: 0.6; }
+        .timeline-dot.locked .dot-label { opacity: 0.45; letter-spacing: 2px; }
+        .timeline-dot.locked:hover { transform: translate(-50%, -50%); }
+
         .timeline-dot:hover {
             transform: translate(-50%, -50%) scale(1.1);
             z-index: 5;
@@ -771,6 +783,7 @@
             <a href="arion.html">Arion</a>
             <a href="sentinel.html">Sentinel</a>
             <a href="atlas.html" class="active">Atlas</a>
+            <a href="solaris.html">Solaris</a>
             <a href="analysis.html">Аналитика</a>
         </nav>
         <div class="right-info">
@@ -876,10 +889,45 @@
 
         const { phases, subPhases } = DATA.atlas;
         const extraData = { risks: DATA.atlas.risks };
-        const CURRENT_DATE = new Date(DATA.meta.currentDate);
         const themes = DATA.themes;
 
-        // Все подэтапы других проектов — нужны, чтобы показывать названия зависимостей (C.10, Ф.1, 4.5 и т.д.)
+        // ===== ДАТЫ =====
+        function hasValue(v) {
+            return v !== null && v !== undefined && String(v).trim() !== '';
+        }
+
+        // Понимает ISO (2026-11-29) и дд-мм-гг / дд-мм-гггг / дд.мм.гг (11-06-26, 11.06.2026)
+        function parseDate(str) {
+            if (!hasValue(str)) return null;
+            const s = String(str).trim();
+            let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+            m = s.match(/^(\d{1,2})[-.\/](\d{1,2})[-.\/](\d{2,4})$/);
+            if (m) {
+                let y = +m[3];
+                if (y < 100) y += 2000;
+                return new Date(y, +m[2] - 1, +m[1]);
+            }
+            const d = new Date(s);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        const CURRENT_DATE = parseDate(DATA.meta.currentDate) || new Date();
+
+        // ===== СКРЫТЫЕ ФАЗЫ =====
+        // Фаза с hidden: true появляется, только когда видна предыдущая фаза и у неё заполнен endDate.
+        // Пока условие не выполнено, не показываются ни сама фаза, ни её подфазы,
+        // ни числа в статистике, графиках и экспорте.
+        const visiblePhaseIds = new Set();
+        phases.forEach((p, i) => {
+            const prev = i > 0 ? phases[i - 1] : null;
+            const unlocked = !p.hidden || (prev && visiblePhaseIds.has(prev.id) && hasValue(prev.endDate));
+            if (unlocked) visiblePhaseIds.add(p.id);
+        });
+        const visiblePhases = phases.filter(p => visiblePhaseIds.has(p.id));
+        const visibleSubs = subPhases.filter(s => visiblePhaseIds.has(s.phaseId));
+
+        // Все подэтапы других проектов: нужны, чтобы показывать названия зависимостей (C.13, Ф.4, 4.5, A4.16 и т.д.)
         const externalSubs = []
             .concat(DATA.arion.subPhases || [])
             .concat(DATA.arion.fleetPhases || [])
@@ -899,15 +947,15 @@
         }
 
         function formatDate(dateStr) {
-            if (!dateStr) return '—';
-            const d = new Date(dateStr);
-            if (isNaN(d.getTime())) return dateStr;
+            if (!hasValue(dateStr)) return '—';
+            const d = parseDate(dateStr);
+            if (!d) return String(dateStr);
             return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
         }
 
         function calcForecast(sub) {
-            if (!sub.startDate || sub.pct <= 0 || sub.pct >= 100) return null;
-            const start = new Date(sub.startDate);
+            const start = parseDate(sub.startDate);
+            if (!start || sub.pct <= 0 || sub.pct >= 100) return null;
             const elapsed = (CURRENT_DATE - start) / 86400000;
             if (elapsed <= 0) return null;
             const rate = sub.pct / elapsed;
@@ -927,24 +975,34 @@
         }
 
         function getPhaseById(id) { return phases.find(p => p.id === id); }
-        function getSubsByPhase(phaseId) { return subPhases.filter(s => s.phaseId === phaseId); }
+        function getSubsByPhase(phaseId) { return visibleSubs.filter(s => s.phaseId === phaseId); }
         function getPhaseProgress(phaseId) { return getProgress(getSubsByPhase(phaseId)); }
         function getPhaseLabel(phaseId) {
             const p = getPhaseById(phaseId);
             return p ? p.label : '—';
+        }
+
+        // Зависимость на скрытую подфазу Atlas не показывается (её название выдало бы содержимое следующей фазы)
+        function isDepVisible(id) {
+            const own = subPhases.find(x => x.id === id);
+            return own ? visiblePhaseIds.has(own.phaseId) : true;
         }
         function getSubName(id) {
             const found = subPhases.find(x => x.id === id) || externalSubs.find(x => x.id === id);
             return found ? found.name : id;
         }
         function formatBudget(phase) {
-            return phase.budget ? '$' + phase.budget + ' млн' : '—';
+            return phase.budget ? '$' + phase.budget + ' млн' : '';
         }
         function shortLabel(phase) {
             return phase.label.split(' ')[0];
         }
 
         // ===== TIMELINE =====
+        // Обозначения для скрытых фаз (меняйте здесь)
+        const LOCKED_PCT = '???';
+        const LOCKED_LABEL = '• • •';
+
         function renderTimeline() {
             const track = document.getElementById('timelineTrack');
             // Очищаем старые кружки, но оставляем линию
@@ -952,32 +1010,34 @@
             const line = document.getElementById('timelineLine');
             line.querySelectorAll('.seg-fill').forEach(el => el.remove());
 
+            // На полосе показываются ВСЕ фазы; скрытые выглядят как «???» без названия и прогресса
             const n = phases.length;
             const leftMargin = 6, rightMargin = 6;
             const range = 100 - leftMargin - rightMargin;
             const dotPositions = phases.map((_, i) => n === 1 ? 50 : leftMargin + (i / (n - 1)) * range);
 
             phases.forEach((phase, index) => {
-                const progress = getPhaseProgress(phase.id);
+                const locked = !visiblePhaseIds.has(phase.id);
+                const progress = locked ? 0 : getPhaseProgress(phase.id);
                 const status = getStatusInfo(progress);
                 const x = dotPositions[index];
 
                 const dot = document.createElement('div');
-                dot.className = `timeline-dot ${status.status}`;
+                dot.className = locked ? 'timeline-dot locked' : `timeline-dot ${status.status}`;
                 dot.style.left = x + '%';
                 dot.dataset.phaseId = phase.id;
                 dot.setAttribute('tabindex', '0');
                 dot.setAttribute('role', 'button');
-                dot.setAttribute('aria-label', `${phase.label}, прогресс ${progress}%`);
+                dot.setAttribute('aria-label', locked ? 'Скрытая фаза' : `${phase.label}, прогресс ${progress}%`);
 
                 const pctSpan = document.createElement('span');
                 pctSpan.className = 'dot-pct';
-                pctSpan.textContent = progress + '%';
+                pctSpan.textContent = locked ? LOCKED_PCT : progress + '%';
                 dot.appendChild(pctSpan);
 
                 const labelSpan = document.createElement('span');
                 labelSpan.className = 'dot-label';
-                labelSpan.textContent = shortLabel(phase);
+                labelSpan.textContent = locked ? LOCKED_LABEL : shortLabel(phase);
                 dot.appendChild(labelSpan);
 
                 dot.addEventListener('click', function(e) {
@@ -994,11 +1054,11 @@
                 track.appendChild(dot);
             });
 
-            // Заливка сегмента между кружками i и i+1 = прогресс фазы i
+            // Заливка сегмента между кружками i и i+1 = прогресс фазы i (у скрытых фаз всегда 0)
             for (let i = 0; i < n - 1; i++) {
                 const leftPos = dotPositions[i];
                 const segmentWidth = dotPositions[i + 1] - leftPos;
-                const progress = getPhaseProgress(phases[i].id);
+                const progress = visiblePhaseIds.has(phases[i].id) ? getPhaseProgress(phases[i].id) : 0;
                 const fillWidth = (progress / 100) * segmentWidth;
                 if (fillWidth > 0) {
                     const fill = document.createElement('div');
@@ -1022,6 +1082,14 @@
             nameEl.style.display = 'block';
             detailsEl.style.display = 'flex';
 
+            // Скрытая фаза: ни названия, ни чисел
+            if (!visiblePhaseIds.has(phaseId)) {
+                nameEl.textContent = LOCKED_PCT;
+                nameEl.className = 'info-name status-pending';
+                detailsEl.innerHTML = '<div class="detail-item"><span class="label">Данные скрыты</span></div>';
+                return;
+            }
+
             const subs = getSubsByPhase(phaseId);
             const progress = getProgress(subs);
             const status = getStatusInfo(progress);
@@ -1030,14 +1098,15 @@
 
             const completed = subs.filter(s => s.pct >= 100).length;
 
-            detailsEl.innerHTML = `
+            let html = `
                 <div class="detail-item"><span class="label">Прогресс:</span> ${progress}%</div>
                 <div class="detail-item"><span class="label">Подэтапов:</span> ${subs.length}</div>
                 <div class="detail-item"><span class="label">Завершено:</span> ${completed}</div>
-                <div class="detail-item"><span class="label">Начало:</span> ${formatDate(phase.startDate)}</div>
-                <div class="detail-item"><span class="label">Окончание:</span> ${formatDate(phase.endDate)}</div>
-                <div class="detail-item"><span class="label">Бюджет:</span> ${formatBudget(phase)}</div>
             `;
+            if (hasValue(phase.startDate)) html += `<div class="detail-item"><span class="label">Начало:</span> ${formatDate(phase.startDate)}</div>`;
+            if (hasValue(phase.endDate)) html += `<div class="detail-item"><span class="label">Окончание:</span> ${formatDate(phase.endDate)}</div>`;
+            if (formatBudget(phase)) html += `<div class="detail-item"><span class="label">Бюджет:</span> ${formatBudget(phase)}</div>`;
+            detailsEl.innerHTML = html;
         }
 
         // ===== BLOCKS =====
@@ -1045,7 +1114,7 @@
             const container = document.getElementById('blocksContainer');
             container.innerHTML = '';
 
-            phases.forEach(phase => {
+            visiblePhases.forEach(phase => {
                 const subs = getSubsByPhase(phase.id);
                 if (!subs.length) return;
                 const progress = getProgress(subs);
@@ -1053,15 +1122,16 @@
                 const block = document.createElement('div');
                 block.className = 'phase-block';
 
+                let metaHtml = '';
+                if (hasValue(phase.startDate)) metaHtml += `<span>Начало: ${formatDate(phase.startDate)}</span>`;
+                if (hasValue(phase.endDate)) metaHtml += `<span>Окончание: ${formatDate(phase.endDate)}</span>`;
+                if (formatBudget(phase)) metaHtml += `<span>Бюджет: ${formatBudget(phase)}</span>`;
+
                 const header = document.createElement('div');
                 header.className = 'phase-header';
                 header.innerHTML = `
                     <span class="phase-title">Atlas ${phase.id} — ${phase.label}</span>
-                    <div class="phase-meta">
-                        <span>Начало: ${formatDate(phase.startDate)}</span>
-                        <span>Окончание: ${formatDate(phase.endDate)}</span>
-                        <span>Бюджет: ${formatBudget(phase)}</span>
-                    </div>
+                    <div class="phase-meta">${metaHtml}</div>
                     <span class="phase-progress">${progress}%</span>
                 `;
                 block.appendChild(header);
@@ -1105,15 +1175,20 @@
 
             card.appendChild(top);
 
-            const meta = document.createElement('div');
-            meta.className = 'card-meta';
-            meta.innerHTML += `<span>Старт: ${formatDate(sub.startDate)}</span>`;
-            meta.innerHTML += `<span>Финиш: ${formatDate(sub.endDate)}</span>`;
+            // Старт и финиш показываются только когда заполнены
+            let metaHtml = '';
+            if (hasValue(sub.startDate)) metaHtml += `<span>Старт: ${formatDate(sub.startDate)}</span>`;
+            if (hasValue(sub.endDate)) metaHtml += `<span>Финиш: ${formatDate(sub.endDate)}</span>`;
             if (sub.pct > 0 && sub.pct < 100) {
                 const fc = formatForecast(sub);
-                if (fc !== '—') meta.innerHTML += `<span class="eta">Прогноз: ${fc}</span>`;
+                if (fc !== '—') metaHtml += `<span class="eta">Прогноз: ${fc}</span>`;
             }
-            card.appendChild(meta);
+            if (metaHtml) {
+                const meta = document.createElement('div');
+                meta.className = 'card-meta';
+                meta.innerHTML = metaHtml;
+                card.appendChild(meta);
+            }
 
             card.addEventListener('click', () => openModal(sub));
             card.addEventListener('keydown', e => {
@@ -1147,8 +1222,9 @@
                 { key: 'Описание', value: sub.description || '—' },
                 { key: 'Характеристики', value: sub.characteristics || '—' }
             ];
-            if (sub.dependencies && sub.dependencies.length) {
-                const depNames = sub.dependencies.map(id => getSubName(id)).join(', ');
+            const visibleDeps = (sub.dependencies || []).filter(isDepVisible);
+            if (visibleDeps.length) {
+                const depNames = visibleDeps.map(id => getSubName(id)).join(', ');
                 fields.push({ key: 'Зависимости', value: depNames, extraClass: 'dependencies' });
             }
             fields.forEach(f => {
@@ -1174,12 +1250,12 @@
             const accentGold = css.getPropertyValue('--accent-gold').trim() || '#f5b041';
             const dotDone = css.getPropertyValue('--dot-done').trim() || '#4cd9a0';
 
-            const values = phases.map(p => getPhaseProgress(p.id));
+            const values = visiblePhases.map(p => getPhaseProgress(p.id));
 
             progressChartInstance = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: phases.map(p => p.id),
+                    labels: visiblePhases.map(p => p.id),
                     datasets: [{
                         label: 'Прогресс, %',
                         data: values,
@@ -1195,7 +1271,7 @@
                         legend: { display: false },
                         tooltip: {
                             callbacks: {
-                                title: items => phases[items[0].dataIndex].id + ' — ' + phases[items[0].dataIndex].label,
+                                title: items => visiblePhases[items[0].dataIndex].id + ' — ' + visiblePhases[items[0].dataIndex].label,
                                 label: c => c.parsed.y + '%'
                             }
                         }
@@ -1226,8 +1302,8 @@
             const summary = document.getElementById('budgetSummary');
             if (budgetChartInstance) { budgetChartInstance.destroy(); budgetChartInstance = null; }
 
-            const totalBudget = phases.reduce((a, p) => a + (p.budget || 0), 0);
-            const totalSpent = phases.reduce((a, p) => a + (p.spent || 0), 0);
+            const totalBudget = visiblePhases.reduce((a, p) => a + (p.budget || 0), 0);
+            const totalSpent = visiblePhases.reduce((a, p) => a + (p.spent || 0), 0);
 
             if (!totalBudget && !totalSpent) {
                 canvas.style.display = 'none';
@@ -1241,7 +1317,7 @@
             const chartText = getComputedStyle(document.documentElement).getPropertyValue('--chart-text').trim() || '#b0c4de';
             const remaining = Math.max(totalBudget - totalSpent, 0);
 
-            const items = phases
+            const items = visiblePhases
                 .map((p, i) => ({ label: p.id + ' — ' + shortLabel(p), value: p.spent || 0, color: BUDGET_COLORS[i % BUDGET_COLORS.length] }))
                 .filter(x => x.value > 0);
             if (remaining > 0) items.push({ label: 'Остаток бюджета', value: remaining, color: '#5a6a7e' });
@@ -1267,11 +1343,11 @@
 
         // ===== STATS =====
         function updateStats() {
-            const overall = getProgress(subPhases);
-            const completed = subPhases.filter(s => s.pct >= 100).length;
+            const overall = getProgress(visibleSubs);
+            const completed = visibleSubs.filter(s => s.pct >= 100).length;
             document.getElementById('totalProgress').textContent = overall + '%';
             document.getElementById('completedCount').textContent = completed;
-            document.getElementById('totalCount').textContent = subPhases.length;
+            document.getElementById('totalCount').textContent = visibleSubs.length;
             document.getElementById('lastUpdate').textContent = new Date().toLocaleString('ru-RU', {
                 day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
             });
@@ -1320,7 +1396,7 @@
 
         function exportCSV() {
             const headers = ['ID', 'Фаза', 'Название', 'Прогресс (%)', 'Начало', 'Окончание'];
-            const rows = subPhases.map(s => [
+            const rows = visibleSubs.map(s => [
                 s.id, getPhaseLabel(s.phaseId),
                 '"' + s.name.replace(/"/g, '""') + '"',
                 s.pct, formatDate(s.startDate), formatDate(s.endDate)
