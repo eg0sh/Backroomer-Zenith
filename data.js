@@ -480,7 +480,9 @@ const DATA = (() => {
         { id: 'A6', label: 'Железные дороги', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
         { id: 'A7', label: 'Судостроительный кластер', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
         { id: 'A8', label: 'Специальный промышленный кластер', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
-        { id: 'A9', label: 'Авиационный комплекс гражданского назначения', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true }
+        { id: 'A9', label: 'Авиационный комплекс гражданского назначения', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'A10', label: 'Оборонный кластер: площадка, разработка и наземная техника', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true },
+        { id: 'A11', label: 'Оборонный кластер: авиация, ракеты, флот, боеприпасы и спецконтракты', startDate: null, endDate: null, budget: 0, spent: 0, hidden: true }
     ];
     
     const atlasSubPhases = [
