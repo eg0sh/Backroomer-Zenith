@@ -2957,7 +2957,7 @@ unknown   ZENITH-01   03:34      logout                 —
   logs/      рабочие журналы
   secure/    закрытые материалы (ступень G2)
 
-Файлы reports и phases собираются из тех же данных, что и дашборд arion.html. Если цифры в файле не совпадают с дашбордом, обновите страницу и проверьте data.js.` },
+Файлы reports и phases собираются из тех же данных, что и дашборд arion. Если цифры в файле не совпадают с дашбордом, обновите страницу или попросите Eg0sh1 обновить данные.` },
                 reports: { dir:true, children:{
                     'status.txt': { gen:'projectStatusText', project:'arion' },
                     'budget.txt': { gen:'budgetText', project:'arion' },
