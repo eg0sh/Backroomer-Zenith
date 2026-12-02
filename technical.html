@@ -2358,10 +2358,10 @@ async function boot() {
         `Терминал ${CONFIG.version} готов.`
     ];
     for (const l of lines) await typeLine(l, 'dim', 6);
-    print('');
-    print('FOUNDATION SECURE TERMINAL', 'head');
-    print('Введите help для списка команд. Подсказка: readme.txt', 'dim');
-    if (isNight()) print('[ночной режим] Журналы сегодня разговорчивее.', 'warn');
+    await typeLine('');
+    await typeLine('FOUNDATION SECURE TERMINAL', 'head');
+    await typeLine('Введите help для списка команд. Подсказка: readme.txt', 'dim');
+    if (isNight()) await typeLine('[ночной режим] Журналы сегодня разговорчивее.', 'warn');
     print('');
     busy = false;
     input.focus();
