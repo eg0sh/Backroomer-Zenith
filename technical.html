@@ -2293,6 +2293,7 @@ function tabComplete() {
         const c = parts[0].toLowerCase();
         if (c === 'help') opts = Object.keys(COMMANDS).filter(k => !COMMANDS[k].secret);
         else if (c === 'connect' || c === 'ping') opts = visibleNodes().map(n => n.toLowerCase());
+        else if (c === 'decrypt' && parts.length >= 3) opts = Object.keys(CIPHERS);
         else if (PATH_CMDS.includes(c) || (c === 'echo' && /(>|>>)\s*\S*$/.test(v))) {
             const i = last.lastIndexOf('/'), dirPart = i >= 0 ? last.slice(0, i + 1) : '', namePart = last.slice(i + 1);
             const r = resolvePath(abspath(dirPart || '.'));
