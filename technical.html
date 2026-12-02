@@ -1061,7 +1061,6 @@ def('??', { d:'краткая справка', u:'??', fn() {
     print('  exit — выход в SCP-меню');
     print('');
     print('В разгадке секретов вам поможет подстановка....', 'dim');
-    print('Файлы с точки: ls -a. Игры и шифры: help.', 'dim');
 }});
 def('clear', { d:'очистить экран', u:'clear', fn() { output.innerHTML = ''; } });
 def('exit', { d:'выход в SCP-меню', u:'exit', fn() { print('Отключение от узла...', 'dim'); setTimeout(() => { location.href = 'SCP-menu.html'; }, 400); } });
@@ -1260,7 +1259,7 @@ def('cd', { d:'перейти в папку (без аргумента — в к
     if (denyLock(r)) return;
     state.cwd = abs === HOMEP ? HOMEP : abs;
 }});
-def('ls', { d:'список файлов (-a скрытые, -l подробно)', u:'ls [-a] [-l] [путь]', ex:['ls','ls -a','ls -l classified','ls -al ~'], fn(args) {
+def('ls', { d:'список файлов', u:'ls [-a] [-l] [путь]', ex:['ls','ls -a','ls -l classified','ls -al ~'], fn(args) {
     let all = false, long = false; const pos = [];
     args.forEach(a => { if (/^-[a-z]+$/i.test(a)) { if (a.includes('a')) all = true; if (a.includes('l')) long = true; } else pos.push(a); });
     const abs = abspath(pos[0] || '.');
