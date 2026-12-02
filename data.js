@@ -2,7 +2,7 @@ const DATA = (() => {
 
     // 1. ОБЩЕЕ
     const meta = {
-        currentDate: '2026-11-29',
+        currentDate: '2026-12-02',
         versions: { sites:'v1.3.4', terminal:'v4.8.0' }
     };
 
