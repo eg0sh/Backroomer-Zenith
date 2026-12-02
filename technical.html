@@ -206,7 +206,7 @@ function E(plain, method, key, hint, o = {}) {
 //  7–9. ФАЙЛЫ, ПОЧТА И УЗЛЫ СЕТИ — ВСЁ ХРАНИТСЯ В data.js (DATA.terminal)
 //  Здесь только сборка дерева из описания. Добавлять файлы нужно в data.js.
 // ----------------------------------------------------------------------------
-if (!DATA.terminal) throw new Error('В data.js нет раздела terminal (файлы, почта, узлы). Используйте актуальный data.js.');
+if (!DATA.terminal) throw new Error('В базе данных нет раздела terminal (файлы, почта, узлы). Используйте актуальную базу данных.');
 const TERM = DATA.terminal;
 const MAILS = TERM.mails;
 const NODE_META = TERM.nodeMeta;
@@ -231,12 +231,12 @@ function buildTree(spec) {
     if (spec.gen) {
         if (GEN_PROJECT[spec.gen]) { const f = GEN_PROJECT[spec.gen], p = spec.project; return F(() => f(p), o); }
         const g = GEN_FILES[spec.gen];
-        if (!g) throw new Error('data.js: неизвестный gen «' + spec.gen + '»');
+        if (!g) throw new Error('Data Base: неизвестный gen «' + spec.gen + '»');
         return F(g, o);
     }
     if (spec.enc) {
         const e = spec.enc, c = CIPHERS[e.method];
-        if (!c) throw new Error('data.js: неизвестный метод шифра «' + e.method + '»');
+        if (!c) throw new Error('Data Base: неизвестный метод шифра «' + e.method + '»');
         const key = c.key === 'number' ? parseInt(e.key) : c.key ? e.key : null;
         return E(spec.text, e.method, key, e.hint, { lvl:spec.lvl, reveals:e.reveals });
     }
@@ -1115,7 +1115,7 @@ def('logout', { d:'сбросить гостевую ступень до G0', u:
     const r = resolvePath(state.cwd); if (!r || r.need > 0) state.cwd = '/';
     print('Ступень сброшена до G0. Пароли придётся вводить заново.', 'warn'); sfx('login'); saveState();
 }});
-def('date', { d:'дата', u:'date', fn() { const d = new Date(); print(`${d.getDate()} ${MONTHS_GEN[d.getMonth()]} ${d.getFullYear()}, ${['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][d.getDay()]}`); print('Дата Фонда (data.js): ' + dstr(TODAY), 'dim'); } });
+def('date', { d:'дата', u:'date', fn() { const d = new Date(); print(`${d.getDate()} ${MONTHS_GEN[d.getMonth()]} ${d.getFullYear()}, ${['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][d.getDay()]}`); print('Дата последнего обновления ресурсов Фонда: ' + dstr(TODAY), 'dim'); } });
 def('time', { d:'время', u:'time', fn() { print(new Date().toLocaleTimeString('ru-RU')); } });
 def('uptime', { d:'время работы сессии', u:'uptime', fn() { const s = Math.floor((Date.now() - SESSION_START) / 1000); print(`Сессия: ${Math.floor(s / 3600)} ч ${Math.floor(s % 3600 / 60)} мин ${s % 60} с`); print(`Команд за всё время: ${state.commands}`, 'dim'); } });
 
