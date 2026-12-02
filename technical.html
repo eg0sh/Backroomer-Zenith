@@ -1252,8 +1252,8 @@ def('code', { secret:true, d:'', fn: async args => { if ((args[0] || '').toLower
 //  ФАЙЛОВЫЕ КОМАНДЫ
 // ============================================================================
 def('pwd', { d:'текущий путь', u:'pwd', fn() { print(state.node + ':' + (state.cwd === '/' ? '/' : state.cwd)); } });
-def('cd', { d:'перейти в папку (без аргумента — в ~)', u:'cd [путь]', ex:['cd docs','cd ..','cd ~','cd /classified'], fn(args) {
-    const abs = abspath(args[0] || '~');
+def('cd', { d:'перейти в папку (без аргумента — в корень /)', u:'cd [путь]', ex:['cd docs','cd ..','cd ~','cd /classified'], fn(args) {
+    const abs = abspath(args[0] || '/');
     const r = resolvePath(abs);
     if (!r) return err('Нет такой папки: ' + (args[0] || '~'));
     if (r.node.type !== 'dir') return err('Это не папка.');
