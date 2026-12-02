@@ -375,25 +375,34 @@ async function typeText(text, cls = '', delay = 18) {
 }
 
 // ---------- Звук ----------
-let audioCtx = null;
+let audioCtx = null, userActive = false, waking = false;
+['keydown', 'pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { userActive = true; }, true));
+
+const SFX = {
+    key:[900,.02,'square',.02], enter:[500,.05,'square',.04], error:[140,.25,'sawtooth',.06],
+    ach:[880,.35,'sine',.08], glitch:[60,.3,'sawtooth',.05],
+    stageA:[1047,.4,'sine',.1], stageB:[1319,.4,'sine',.1], stageC:[1568,.9,'sine',.12],
+    tick:[320,.04,'square',.03], eat:[760,.07,'square',.04], win:[1175,.3,'sine',.08],
+    lose:[110,.5,'sawtooth',.06], login:[660,.18,'triangle',.07], unlock:[990,.25,'triangle',.07]
+};
+function tone(type) {
+    const P = SFX[type]; if (!P) return;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+    o.frequency.value = P[0]; o.type = P[2];
+    g.gain.setValueAtTime(P[3], t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + P[1]);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + P[1]);
+}
 function sfx(type) {
-    if (state.sound === false) return;
+    if (state.sound === false || !userActive) return;
     try {
         audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const P = {
-            key:[900,.02,'square',.02], enter:[500,.05,'square',.04], error:[140,.25,'sawtooth',.06],
-            ach:[880,.35,'sine',.08], glitch:[60,.3,'sawtooth',.05],
-            stageA:[1047,.4,'sine',.1], stageB:[1319,.4,'sine',.1], stageC:[1568,.9,'sine',.12],
-            tick:[320,.04,'square',.03], eat:[760,.07,'square',.04], win:[1175,.3,'sine',.08],
-            lose:[110,.5,'sawtooth',.06], login:[660,.18,'triangle',.07], unlock:[990,.25,'triangle',.07]
-        }[type];
-        if (!P) return;
-        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.frequency.value = P[0]; o.type = P[2]; g.gain.value = P[3];
-        o.connect(g); g.connect(audioCtx.destination);
-        g.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime + P[1]);
-        o.start(); o.stop(audioCtx.currentTime + P[1]);
+        if (audioCtx.state !== 'running') {
+            if (!waking) { waking = true; audioCtx.resume().then(() => { waking = false; tone(type); }).catch(() => { waking = false; }); }
+            return;
+        }
+        tone(type);
     } catch (e) {}
 }
 
@@ -2316,11 +2325,22 @@ function tabComplete() {
 // ---------- клавиши ----------
 const KONAMI = ['arrowup','arrowup','arrowdown','arrowdown','arrowleft','arrowright','arrowleft','arrowright','b','a'];
 let kpos = 0;
+function keySound(e) {
+    if (e.metaKey) return false;
+    if ((e.ctrlKey || e.altKey) && !e.getModifierState('AltGraph')) return false;  // сочетания: Ctrl+V, Alt+Tab…
+    if (e.key.length === 1 || e.key === 'Enter') return true;                    // символы, пробел, Enter
+    if (e.key === 'Backspace' || e.key === 'Delete') {
+        const s = input.selectionStart, t = input.selectionEnd;
+        if (s !== t) return true;                                                 // есть выделение
+        return e.key === 'Backspace' ? s > 0 : s < input.value.length;            // иначе стирать нечего
+    }
+    return false;                                                                 // Shift, Alt, Caps, стрелки, Tab, F1–F12…
+}
 input.addEventListener('keydown', async e => {
     const g = state.game;
     if (e.ctrlKey && e.key.toLowerCase() === 'c') { if (g) { e.preventDefault(); cancelGame(); } else { input.value = ''; } return; }
     if (g && g.onKey) { e.preventDefault(); g.onKey(e); return; }
-    sfx('key');
+    if (keySound(e)) sfx('key');
     // Konami (вне игр)
     if (!g) {
         const k = e.key.toLowerCase();
