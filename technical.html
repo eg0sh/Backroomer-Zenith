@@ -999,7 +999,7 @@ const ACHIEVEMENTS = [
     { id:'guesser', stage:1, name:'Знаток', desc:'Набрать 4+ в guess', check:() => st('guessWin') >= 1 },
     { id:'early_bird', stage:1, hidden: true, name:'Ранняя пташка', desc:'Войти с 4:00 до 8:00', check:() => { const h = hourNow(); return h >= 4 && h < 8; } },
     { id:'stage1_complete', stage:1, stageEnd:1, name:'Всё под контролем', desc:'Получить все открытые достижения I этапа',
-      check:() => ACHIEVEMENTS.filter(a => a.stage === 1 && !a.hidden && a.id !== 'stage1_complete').every(a => state.unlocked[a.id]) }
+      check:() => ACHIEVEMENTS.filter(a => a.stage === 1 && !a.hidden && a.id !== 'stage1_complete').every(a => state.unlocked[a.id]) },
 
     // ---------------------------- ЭТАП II ----------------------------
     // допуск
