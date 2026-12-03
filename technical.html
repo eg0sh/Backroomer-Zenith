@@ -118,7 +118,7 @@ const THEMES = [
 
 // ----------------------------------------------------------------------------
 //  3. ШИФРЫ (используются командами decrypt и cipher)
-//  Кириллица — 32 буквы (без ё), латиница — 26.
+//  Кириллица — 33 буквы, латиница — 26.
 // ----------------------------------------------------------------------------
 const LAT = 'abcdefghijklmnopqrstuvwxyz', LATU = LAT.toUpperCase();
 const CYR = 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя', CYRU = CYR.toUpperCase();   // 33 буквы
@@ -135,8 +135,8 @@ const mapChars = (t, f) => Array.from(String(t)).map(f).join('');
 function atbashChar(c) {
     let i = LAT.indexOf(c);  if (i >= 0) return LAT[25 - i];
     i = LATU.indexOf(c);     if (i >= 0) return LATU[25 - i];
-    i = CYR.indexOf(c);      if (i >= 0) return CYR[31 - i];
-    i = CYRU.indexOf(c);     if (i >= 0) return CYRU[31 - i];
+    i = CYR.indexOf(c);      if (i >= 0) return CYR[CYR.length - 1 - i];
+    i = CYRU.indexOf(c);     if (i >= 0) return CYRU[CYR.length - 1 - i];
     return c;
 }
 function vigenere(t, key, dec) {
@@ -1657,8 +1657,8 @@ def('scp', { d:'реестр SCP: list, show, search, random, date, stats, sort,
         }
         case 'show': { if (!pos[0]) return err('Формат: scp show <номер>'); const s = scpArg(pos[0]); if (s) printSCP(s); return; }
         case 'search': {
-            const q = pos.join(' ').toLowerCase(); if (!q) return err('Формат: scp search <текст>');
-            return printSCPList(SCP_OBJECTS.filter(s => (s.name + ' ' + s.description + ' ' + s.id + ' ' + s.discoverer).toLowerCase().includes(q)), `═══ ПОИСК: «${q}» ═══`);
+            const q = ye(pos.join(' ')); if (!q) return err('Формат: scp search <текст>');
+            return printSCPList(SCP_OBJECTS.filter(s => ye(s.name + ' ' + s.description + ' ' + s.id + ' ' + s.discoverer).includes(q)), `═══ ПОИСК: «${q}» ═══`);
         }
         case 'random': return printSCP(rand(SCP_OBJECTS));
         case 'date': {
@@ -2075,8 +2075,8 @@ def('debug', { d:'отладочная сводка: всё о вашем про
         const x = state.x, S = x.stats;
         L.push('─── Этап II ───');
         L.push(`Допуск:            ${lvlLabel()} · плохих паролей: ${st('badPass')}`);
-        L.push(`Шифры:             расшифровано ${x.decrypted.length}/9 · методов: ${x.ciphers.length}/6 · неверных ключей: ${st('decryptFail')}`);
-        L.push(`Сеть:              узлов посещено ${x.nodesVisited.length}/6 · найдено скрытых: ${x.nodesFound.length} · писем: ${x.mailRead.length}/${MAILS.length} · ping: ${st('pingNodes')}`);
+        L.push(`Шифры:             расшифровано ${x.decrypted.length}/${ENC_TOTAL} · методов: ${x.ciphers.length}/6 · неверных ключей: ${st('decryptFail')}`);
+        L.push(`Сеть:              узлов посещено ${x.nodesVisited.length}/${Object.keys(NODE_META).length} · найдено скрытых: ${x.nodesFound.length} · писем: ${x.mailRead.length}/${MAILS.length} · ping: ${st('pingNodes')}`);
         L.push(`Домашняя папка:    ${countHome().nodes} объектов, ${countHome().chars} симв. · создано ${st('created')} · папок ${st('mkdir')} · удалено ${st('rm')} · cp ${st('cp')} · mv ${st('mv')}`);
         L.push(`SCP-инструменты:   compare ${x.compare.length} пар · sort ${st('sortKeys')} ключей · timeline ${st('timeline')} · by ${st('scpBy')}`);
         L.push(`Проекты:           дашборды ${x.dash.join(', ') || '—'} · deps ${st('deps')}`);
@@ -2193,7 +2193,6 @@ const DAILY_WORDS = ['lamp', 'noise', 'archive', 'nadir', 'umbra', 'door', 'zeni
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const yesterdayISO = () => { const d = new Date(Date.now() - 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const shuffle = (arr, rng) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const guessPool = guessPool; // (если уже объявили выше — эту строку не добавляйте)
 const mkR = seed => { const rng = mulberry32(hashStr(seed)); return { rng, pick: a => a[Math.floor(rng() * a.length)], ri: (a, b) => a + Math.floor(rng() * (b - a + 1)) }; };
 
 const DAILY_GENS = [
@@ -2556,7 +2555,6 @@ async function boot() {
     print('');
     busy = false;
     input.focus();
-}
 }
 function init() {
     applyTheme(state.theme);
