@@ -64,7 +64,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opac
 <div class="terminal" id="terminal">
 <div class="scanlines"></div>
 <div class="vignette"></div>
-<div class="header" id="header-text">FOUNDATION SECURE TERMINAL — v5.0.0</div>
+<div class="header" id="header-text">FOUNDATION SECURE TERMINAL — v4.9.0</div>
 <div class="statusbar" id="statusbar">SESSION #A7F3 · NODE: ZENITH-01 · LINK: OK</div>
 <div class="output" id="output"></div>
 <div class="input-line"><span class="prompt" id="prompt">&gt; </span><input type="text" id="input" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off"></div>
@@ -84,7 +84,8 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opac
 //  1. ОБЩИЕ НАСТРОЙКИ ТЕРМИНАЛА
 // ----------------------------------------------------------------------------
 const CONFIG = {
-    version: 'v5.0.0',
+    version: 'v4.9.0',
+    bios: 'v2.1.4',
     node: 'ZENITH-01',
     session: '#A7F3',
     defaultTheme: 'green',
@@ -120,12 +121,13 @@ const THEMES = [
 //  Кириллица — 32 буквы (без ё), латиница — 26.
 // ----------------------------------------------------------------------------
 const LAT = 'abcdefghijklmnopqrstuvwxyz', LATU = LAT.toUpperCase();
-const CYR = 'абвгдежзийклмнопрстуфхцчшщъыьэюя', CYRU = CYR.toUpperCase();
+const CYR = 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя', CYRU = CYR.toUpperCase();   // 33 буквы
 function shiftChar(ch, n) {
+    const N = CYR.length;
     let i = LAT.indexOf(ch);  if (i >= 0) return LAT[((i + n) % 26 + 26) % 26];
     i = LATU.indexOf(ch);     if (i >= 0) return LATU[((i + n) % 26 + 26) % 26];
-    i = CYR.indexOf(ch);      if (i >= 0) return CYR[((i + n) % 32 + 32) % 32];
-    i = CYRU.indexOf(ch);     if (i >= 0) return CYRU[((i + n) % 32 + 32) % 32];
+    i = CYR.indexOf(ch);      if (i >= 0) return CYR[((i + n) % N + N) % N];
+    i = CYRU.indexOf(ch);     if (i >= 0) return CYRU[((i + n) % N + N) % N];
     return ch;
 }
 const isLetter = c => LAT.includes(c.toLowerCase()) || CYR.includes(c.toLowerCase());
@@ -159,7 +161,9 @@ function hexdec(t) {
 const wrap = (s, n = 60) => (s.match(new RegExp('.{1,' + n + '}', 'g')) || []).join('\n');
 const CIPHERS = {
     caesar:   { label:'Шифр Цезаря',   key:'number', enc:(t,k)=>mapChars(t,c=>shiftChar(c,+k)), dec:(t,k)=>mapChars(t,c=>shiftChar(c,-k)) },
-    rot13:    { label:'ROT13 (кириллица — ROT16)', key:null, enc:t=>mapChars(t,c=>LAT.includes(c.toLowerCase())?shiftChar(c,13):CYR.includes(c.toLowerCase())?shiftChar(c,16):c), dec:t=>CIPHERS.rot13.enc(t) },
+    rot13: { label:'ROT13 (кириллица — ROT16)', key:null,
+        enc: t => mapChars(t, c => LAT.includes(c.toLowerCase()) ? shiftChar(c, 13) : CYR.includes(c.toLowerCase()) ? shiftChar(c, 16) : c),
+        dec: t => mapChars(t, c => LAT.includes(c.toLowerCase()) ? shiftChar(c, 13) : CYR.includes(c.toLowerCase()) ? shiftChar(c, -16) : c) },
     atbash:   { label:'Атбаш',         key:null, enc:t=>mapChars(t,atbashChar), dec:t=>mapChars(t,atbashChar) },
     b64:      { label:'Base64',        key:null, enc:t=>wrap(b64enc(t)), dec:b64dec },
     hex:      { label:'HEX',           key:null, enc:t=>wrap(hexenc(t)), dec:hexdec },
@@ -275,7 +279,7 @@ const defaultHome = () => D({
 const defaultX = () => ({
     level:0, decrypted:[], mailRead:[], nodesFound:[], nodesVisited:['ZENITH-01'], ciphers:[],
     dash:[], themes:[], compare:[], stats:{},
-    daily:{ last:'', streak:0, best:0, done:'' }, home:null
+    daily:{ last:'', streak:0, best:0, done:'', day:'', step:0, act:null }, home:null
 });
 const state = {
     commands:0, uniqueCommands:new Set(), commandCounts:{},
@@ -458,6 +462,8 @@ const FORTUNES = [
     'Манифест: «Мы не боимся темноты. Темнота — это место, где свет ещё не решил, что делать».',
     'Протокол №9: не бить по могилам. Не бить по могилам. Не бить по могилам.'
 ];
+const GUESS_SKIP = ['024', '031'];
+const guessPool = () => SCP_OBJECTS.filter(s => !GUESS_SKIP.includes(s.id));
 const ALIASES = Object.create(null);
 
 // ---------- Утилиты ----------
@@ -474,8 +480,9 @@ function normalizeId(id) { return String(id).replace(/^scp-?/i, '').trim().padSt
 function getClass(id) { return SCP_CLASSES.find(c => c.id === id); }
 function getRisk(id) { return RISK_CLASSES.find(r => r.id === id); }
 function getSCP(id) { return SCP_OBJECTS.find(s => s.id === normalizeId(id)); }
-function findClass(q) { q = String(q).toLowerCase(); return SCP_CLASSES.find(c => c.id === q || c.name.toLowerCase() === q || c.latin.toLowerCase() === q); }
-function findRisk(q) { q = String(q).toLowerCase(); return RISK_CLASSES.find(r => r.id === q || r.name.toLowerCase() === q || r.latin.toLowerCase() === q); }
+const ye = s => String(s).toLowerCase().replace(/ё/g, 'е').trim();
+function findClass(q) { q = ye(q); return SCP_CLASSES.find(c => c.id === q || ye(c.name) === q || ye(c.latin) === q); }
+function findRisk(q) { q = ye(q); return RISK_CLASSES.find(r => r.id === q || ye(r.name) === q || ye(r.latin) === q); }
 const RISK_ORDER = { low:1, moderate:2, high:3, critical:4, apocalyptic:5, unknown:0 };
 const riskCls = id => 'r-' + (RISK_ORDER[id] !== undefined ? id : 'unknown');
 function parseDate(str) {
@@ -650,9 +657,18 @@ function genChronology() {
     lines.push('', 'Дата неизвестна: ' + unknown.map(s => 'SCP-' + s.id).join(', '));
     return lines.join('\n');
 }
+function discKey(raw) {
+    const k = String(raw).split(',')[0].trim();
+    if (!k || /данные/i.test(k)) return null;
+    if (/зануд/i.test(k)) return 'Зануда';
+    if (/серост/i.test(k)) return 'Серость';
+    if (/безлик/i.test(k)) return 'Безликий';
+    if (/тусовщик/i.test(k)) return 'Тусовщик';
+    return k;
+}
 function discovererMap() {
     const m = {};
-    SCP_OBJECTS.forEach(s => { const k = String(s.discoverer).split(',')[0].trim(); if (!k || /данные/i.test(k)) return; (m[k] = m[k] || []).push(s); });
+    SCP_OBJECTS.forEach(s => { const k = discKey(s.discoverer); if (!k) return; (m[k] = m[k] || []).push(s); });
     return m;
 }
 function genDiscoverers() {
@@ -813,6 +829,18 @@ function printSCP(scp) {
     saveState();
     checkAchievements();
 }
+const SCP_SUBS = [
+    ['list',     '[--class X] [--risk Y]',               'список объектов'],
+    ['show',     '<номер>',                              'карточка объекта'],
+    ['search',   '<текст>',                              'поиск'],
+    ['random',   '',                                     'случайный объект'],
+    ['date',     '<дд.мм.гг>',                           'найденные в этот день'],
+    ['stats',    '',                                     'статистика реестра'],
+    ['sort',     '<id|name|class|risk|date> [--desc]',   'сортировка'],
+    ['compare',  '<a> <b>',                              'сравнить два объекта'],
+    ['timeline', '',                                     'хронология обнаружений'],
+    ['by',       '[имя]',                                'кто что обнаружил']
+];
 
 // ---------- Попап достижений (очередь) ----------
 const popupQueue = []; let popupBusy = false;
@@ -1293,10 +1321,41 @@ def('ls', { d:'список файлов', u:'ls [-a] [-l] [путь]', ex:['ls'
     }
 }});
 COMMANDS.dir = { d:'синоним ls', u:'dir [путь]', get fn() { return COMMANDS.ls.fn; } };
+const KNOWN_EXT = /\.(txt|secret|log)$/i;
 def('cat', { d:'показать файл', u:'cat <файл> [файл…]', ex:['cat readme.txt','cat docs/guest_guide.txt','cat classified/file_226.enc'], fn(args) {
     if (!args.length) return err('Формат: cat <файл>');
-    for (const a of args) catOne(a);
+    const queue = args.slice();
+    const next = () => {
+        while (queue.length) {
+            const a = queue.shift();
+            if (needAsk(a)) return askOpen(a, next);
+            catOne(a);
+        }
+    };
+    next();
 }});
+function needAsk(a) {
+    const abs = abspath(a), r = resolvePath(abs);
+    return !!r && r.node.type === 'file' && !r.node.enc && r.need <= state.x.level && inHome(abs) && !KNOWN_EXT.test(abs.split('/').pop());
+}
+function askOpen(a, done) {
+    const abs = abspath(a), base = abs.split('/').pop();
+    print(`«${base}»: неизвестный формат (или его нет).`, 'warn');
+    print(`  Y — открыть как есть · R — переименовать в ${base}.txt и открыть · N — отмена`, 'dim');
+    startGame({ name:'cat-ask', prompt:'[Y/R/N]> ', onInput(t) {
+        const k = t.trim().toLowerCase();   // русская раскладка: н / к / т
+        if (['y', 'н'].includes(k)) { endGame(); catOne(a); done(); }
+        else if (['r', 'к'].includes(k)) {
+            const { dir, name } = splitPath(abs), nn = name + '.txt', pr = resolvePath(dir);
+            if (!validName(nn) || pr.node.children[nn]) { endGame(); err('Нельзя переименовать: имя занято или слишком длинное.'); return done(); }
+            pr.node.children[nn] = pr.node.children[name]; delete pr.node.children[name]; saveState();
+            endGame(`Переименовано: ${name} → ${nn}`);
+            catOne(dir + '/' + nn); done();
+        }
+        else if (['n', 'т'].includes(k)) { endGame('Отменено.'); done(); }
+        else print('Введите Y, R или N.', 'dim');
+    }});
+}
 function catOne(a) {
     const abs = abspath(a), r = resolvePath(abs);
     if (!r) return err('Файл не найден: ' + a);
@@ -1315,6 +1374,7 @@ function catOne(a) {
         if (base === 'night_watch.log' && isNight()) text += '\n' + NIGHT_LOG_EXTRA.join('\n');
         print(text, base.endsWith('.secret') ? 'success' : '');
     }
+    if (!inHome(abs) && !state.filesRead.has(fileKey(abs))) dailyHook('read', 1);
     if (!inHome(abs)) state.filesRead.add(fileKey(abs));
     if (base === '.dawn.secret') bump('dawn');
     if (state.node === 'LETHE-00' && base === 'last_letter.txt') bump('lethe');
@@ -1495,7 +1555,7 @@ function finishDecrypt({ n, base, abs, m, c }, key) {
         out.split('\n').slice(0, 6).forEach(l => print('  ' + l.slice(0, 70), 'error'));
         saveState(); return;
     }
-    addX('ciphers', m); sfx('unlock');
+    addX('ciphers', m); dailyHook('decrypt', 1); sfx('unlock');
     print(`Расшифровано: ${base} · ${c.label}${key !== null ? ' · ключ ' + key : ''}`, 'success');
     print('────────────────────────────────────────', 'dim');
     print(out);
@@ -1574,11 +1634,11 @@ function scpArg(a) { const s = getSCP(a); if (!s) err('Такого SCP нет: 
 
 def('scp', { d:'реестр SCP: list, show, search, random, date, stats, sort, compare, timeline, by', u:'scp <подкоманда> …',
   ex:['scp list','scp list --class euclid','scp list --risk keter','scp show 000','scp search шум','scp random','scp date 6.03.26','scp stats','scp sort risk --desc','scp compare 001 043','scp timeline','scp by BEZL_gaming'],
-  more:'  Подкоманды: list · show <id> · search <текст> · random · date <дд.мм.гг> · stats · sort <id|name|class|risk|date> [--desc] · compare <a> <b> · timeline · by [имя]',
+  more:'  Список: введите scp без аргументов',
   fn(args) {
     const sub = (args[0] || '').toLowerCase();
     const { pos, flags } = parseFlags(args.slice(1));
-    if (!sub) { print('Формат: scp <подкоманда>. Подкоманды: list, show, search, random, date, stats, sort, compare, timeline, by', 'dim'); return; }
+    if (!sub) { print('═══ SCP: ПОДКОМАНДЫ ═══', 'head'); SCP_SUBS.forEach(([n, a, d]) => print(`  scp ${pad(n, 9)} ${pad(a, 36)} ${d}`, 'dim')); print('  scp <номер> — карточка объекта', 'dim'); return; }
     if (/^(scp-?)?\d+$/.test(sub)) { const s = getSCP(sub); return s ? printSCP(s) : err('Такого SCP нет: ' + sub); }
     switch (sub) {
         case 'list': {
@@ -1643,7 +1703,7 @@ def('scp', { d:'реестр SCP: list, show, search, random, date, stats, sort,
             row('', 'SCP-' + a.id, 'SCP-' + b.id);
             row('Название', a.name, b.name); row('Класс', ca ? ca.name : a.class, cb ? cb.name : b.class);
             row('Риск', ra ? ra.name : a.risk, rb ? rb.name : b.risk); row('Дата', a.date, b.date);
-            row('Кто нашёл', a.discoverer.split(',')[0], b.discoverer.split(',')[0]);
+            row('Кто нашёл', discKey(a.discoverer) || '—', discKey(b.discoverer) || '—');
             print('');
             const ka = RISK_ORDER[a.risk] || 0, kb = RISK_ORDER[b.risk] || 0;
             print(ka === kb ? '  Риск одинаков.' : `  Опаснее: SCP-${ka > kb ? a.id : b.id}.`, ka === kb ? 'dim' : riskCls(ka > kb ? a.risk : b.risk));
@@ -1672,7 +1732,7 @@ def('scp', { d:'реестр SCP: list, show, search, random, date, stats, sort,
             keys.forEach(k => printSCPList(m[k], `═══ ОБНАРУЖИЛ: ${k} ═══`));
             return;
         }
-        default: err('Неизвестная подкоманда. Подкоманды: list, show, search, random, date, stats, sort, compare, timeline, by');
+        default: err('Неизвестная подкоманда. Список: scp');
     }
 }});
 
@@ -1742,7 +1802,7 @@ function depTree(P, t, rev, depth, seen, pre) {
 function projectCmd(key, args) {
     const P = PROJ[key]; trackDash(key);
     const sub = (args[0] || '').toLowerCase(), rest = args.slice(1);
-    if (!sub) { print(projectStatusText(key)); print(''); print(`Подкоманды: list · phase <${key === 'sentinel' ? 'c|m' : '№'}> · task <id> · deps <id> [rev] · risks · overdue · eta <id> · timeline · search <текст> · budget`, 'dim'); return; }
+    if (!sub) { print(projectStatusText(key)); print(''); print(`Подкоманды: list · phase <${key === 'sentinel' ? 'c|m' : '№'}> · task <id> · deps <id> [rev] · risks · overdue · eta <id> · timeline [раздел] · search <текст> · budget`, 'dim'); return; }
     const needTask = () => { if (!rest[0]) { err('Укажите id задачи, например ' + P.all[0].id); return null; } const t = findTask(P, rest[0]); if (!t) err('Нет такой задачи: ' + rest[0]); return t; };
     switch (sub) {
         case 'list': print(`═══ ${P.name.toUpperCase()}: РАЗДЕЛЫ ═══`, 'head'); P.groups.forEach(g => print(groupLine(g))); return;
@@ -1781,14 +1841,42 @@ function projectCmd(key, args) {
             print(`═══ ПОИСК «${q}»: ${f.length} ═══`, 'head'); printTaskList(P, f); return;
         }
         case 'timeline': {
-            const T = P.all.filter(t => t.startDate && t.endDate); if (!T.length) return print('Нет задач с датами.', 'dim');
-            const s0 = Math.min(...T.map(t => +new Date(t.startDate))), e0 = Math.max(...T.map(t => +new Date(t.endDate))), span = Math.max(1, e0 - s0), W = 44;
-            print(`═══ ${P.name.toUpperCase()}: ГРАФИК ═══`, 'head');
-            print(`${fmtDate(new Date(s0).toISOString().slice(0, 10))} … ${fmtDate(new Date(e0).toISOString().slice(0, 10))}`, 'dim');
-            T.slice(0, 60).forEach(t => {
-                const a = Math.floor((+new Date(t.startDate) - s0) / span * W), b = Math.max(a + 1, Math.ceil((+new Date(t.endDate) - s0) / span * W)), f = Math.round((b - a) * t.pct / 100);
-                print(`${pad(t.id, 6)} ${' '.repeat(a)}${'█'.repeat(f)}${'░'.repeat(b - a - f)}`, ST_CLS[taskStatus(t)]);
+            const g0 = rest[0] ? findGroup(P, rest[0]) : null;
+            if (rest[0] && !g0) return err('Нет такого раздела. Список: ' + key + ' list');
+            const ts = s => Date.parse(s + 'T00:00:00'), DAY = 86400000;
+            const parts = (g0 ? [g0] : P.groups).map(g => ({ g, tasks: g.tasks.filter(t => t.startDate && t.endDate).sort((a, b) => ts(a.startDate) - ts(b.startDate) || String(a.id).localeCompare(String(b.id))) })).filter(x => x.tasks.length);
+            const T = parts.flatMap(x => x.tasks);
+            if (!T.length) return print('Нет задач с датами.', 'dim');
+            const s0 = Math.min(...T.map(t => ts(t.startDate))), e0 = Math.max(...T.map(t => ts(t.endDate))), span = Math.max(DAY, e0 - s0);
+            const W = 44, LBL = 27, cut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+            const col = ms => Math.max(0, Math.min(W - 1, Math.floor((ms - s0) / span * W)));
+            const axis = Array(W).fill('─'), lab = Array(W).fill(' '), months = [];
+            const d0 = new Date(s0);
+            for (let m = new Date(d0.getFullYear(), d0.getMonth(), 1); +m <= e0; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) months.push(m);
+            const step = Math.max(1, Math.ceil(6 * months.length / W));
+            months.forEach((m, i) => {
+                const c = col(Math.max(+m, s0)); axis[c] = '┬';
+                if (i % step) return;
+                const t = MONTHS[m.getMonth()].slice(0, 3) + (i === 0 || m.getMonth() === 0 ? "'" + String(m.getFullYear()).slice(2) : '');
+                for (let k = 0; k < t.length && c + k < W; k++) lab[c + k] = t[k];
             });
+            const tc = +TODAY >= s0 && +TODAY <= e0 ? col(+TODAY) : -1;
+            if (tc >= 0) axis[tc] = '▼';
+            print(`═══ ${P.name.toUpperCase()}: ГРАФИК${g0 ? ' · ' + g0.label : ''} ═══`, 'head');
+            print(`${dstr(new Date(s0))} … ${dstr(new Date(e0))}`, 'dim');
+            print(' '.repeat(LBL) + lab.join(''), 'dim');
+            print(' '.repeat(LBL) + axis.join(''), 'dim');
+            parts.forEach(({ g, tasks }) => {
+                print(`── ${g.label} · ${avg(g.tasks)}% ──`, 'warn');
+                tasks.forEach(t => {
+                    const a = col(ts(t.startDate)), b = Math.max(a, col(ts(t.endDate))), len = b - a + 1, f = Math.round(len * t.pct / 100), s = taskStatus(t);
+                    const row = Array(W).fill(' ');
+                    for (let i = 0; i < len; i++) row[a + i] = i < f ? '█' : '░';
+                    if (tc >= 0 && row[tc] === ' ') row[tc] = '┆';
+                    print(`${ST_ICON[s]} ${pad(String(t.id).slice(0, 5), 5)} ${pad(cut(t.name, 18), 18)} ${row.join('')} ${lpad(t.pct, 3)}%`, ST_CLS[s]);
+                });
+            });
+            print('█ выполнено · ░ осталось · ▼ ┆ сегодня · ! просрочено', 'dim');
             return;
         }
         default: {
@@ -2042,6 +2130,7 @@ function runHack(lv, onWin, onLose) {
         if (w === target) {
             sfx('win'); print(`ДОСТУП РАЗРЕШЁН. Пароль: ${target}. Попыток использовано: ${used}.`, 'success');
             bump('hackWin'); if (lv === 3) bump('hackWin3'); if (used <= 2) bump('hackFast');
+            dailyHook('hack', lv);
             endGame(); if (onWin) onWin(); return;
         }
         const m = [...w].filter((c, i) => c === target[i]).length;
@@ -2060,7 +2149,7 @@ function maskedDesc(s, n = 230) {
     return t.length > n ? t.slice(0, n) + '…' : t;
 }
 function guessQuestion(type) {
-    const s = rand(SCP_OBJECTS);
+    const s = rand(guessPool());
     if (type === 'id') return { head:'Какой это SCP? (номер)', body:`Класс: ${(getClass(s.class) || {}).name || s.class} · риск: ${(getRisk(s.risk) || {}).name || s.risk}\n${maskedDesc(s)}`, check:a => normalizeId(a.replace(/\D/g, '') || '-') === s.id, answer:'SCP-' + s.id };
     if (type === 'class') return { head:`Какого класса SCP-${s.id} «${s.name}»?`, body:maskedDesc(s, 160) + '\nКлассы: ' + SCP_CLASSES.slice(0, 8).map(c => c.name).join(', ') + '…', check:a => { const c = findClass(a); return !!c && c.id === s.class; }, answer:(getClass(s.class) || {}).name || s.class };
     return { head:`Какой класс риска у SCP-${s.id} «${s.name}»?`, body:'Варианты: ' + RISK_CLASSES.map(r => r.name).join(', '), check:a => { const r = findRisk(a); return !!r && r.id === s.risk; }, answer:(getRisk(s.risk) || {}).name || s.risk };
@@ -2078,6 +2167,7 @@ def('guess', { d:'угадайка по реестру: режимы id, class, 
         print(''); print(`Итог: ${ok} из ${n - (mode === 'streak' ? 0 : 0)}${mode === 'streak' ? ' · серия ' + streak : ''}.`, 'success');
         if (mode === 'streak') { setMax('guessBest', streak); if (streak >= 4) bump('guessWin'); print(`Рекорд серии: ${st('guessBest')}`, 'dim'); }
         else { if (ok >= 4) bump('guessWin'); if (ok === 5) bump('guessPerfect'); }
+        dailyHook('guess', mode === 'streak' ? streak : ok);
         endGame();
     };
     print(`═══ УГАДАЙКА · режим ${mode} ═══`, 'head'); print('Ответ — в строке ввода. skip — пропустить, q — выход.', 'dim');
@@ -2097,30 +2187,108 @@ def('guess', { d:'угадайка по реестру: режимы id, class, 
 }});
 
 // ---------- daily ----------
-const DAILY_PHRASES = ['шум был здесь раньше нас', 'не отвечайте ему', 'свет горит в другую сторону', 'дверь открывается сама', 'контроль ради жизни', 'темнота ещё не решила', 'архив помнит всё', 'надир ближе чем кажется'];
+const DAILY_QA = 4;
+const DAILY_PHRASES = ['шум был здесь раньше нас', 'не отвечайте ему', 'свет горит в другую сторону', 'дверь открывается сама', 'контроль ради жизни', 'темнота ещё не решила', 'архив помнит всё', 'надир ближе чем кажется', 'январь всегда январь', 'миндальная вода спасёт', 'тишина тоже говорит', 'нулевая точка'];
+const DAILY_WORDS = ['lamp', 'noise', 'archive', 'nadir', 'umbra', 'door', 'zenith', 'vault', 'signal', 'echo'];
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const yesterdayISO = () => { const d = new Date(Date.now() - 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-def('daily', { d:'ежедневное задание (3 вопроса, серия по дням)', u:'daily', ex:['daily'], fn() {
+const shuffle = (arr, rng) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const guessPool = guessPool; // (если уже объявили выше — эту строку не добавляйте)
+const mkR = seed => { const rng = mulberry32(hashStr(seed)); return { rng, pick: a => a[Math.floor(rng() * a.length)], ri: (a, b) => a + Math.floor(rng() * (b - a + 1)) }; };
+
+const DAILY_GENS = [
+    R => { const s = R.pick(guessPool()); return { t:`SCP-${s.id} «${s.name}»: назовите класс объекта.`, ok:x => { const c = findClass(x); return !!c && c.id === s.class; } }; },
+    R => { const s = R.pick(guessPool()); return { t:`SCP-${s.id} «${s.name}»: назовите класс риска.`, ok:x => { const r = findRisk(x); return !!r && r.id === s.risk; } }; },
+    R => { const L = SCP_OBJECTS.filter(s => parseDate(s.date)); let a, b; do { a = R.pick(L); b = R.pick(L); } while (+parseDate(a.date) === +parseDate(b.date));
+        const w = parseDate(a.date) > parseDate(b.date) ? a : b;
+        return { t:`Какой объект обнаружен позже: SCP-${a.id} или SCP-${b.id}? Ответ — номер.`, ok:x => normalizeId(x.replace(/\D/g, '') || '-') === w.id }; },
+    R => { const c = R.pick(SCP_CLASSES.filter(c => SCP_OBJECTS.some(s => s.class === c.id))), n = SCP_OBJECTS.filter(s => s.class === c.id).length;
+        return { t:`Сколько объектов класса «${c.name}» в реестре? (scp list --class)`, ok:x => parseInt(x) === n }; },
+    R => { const m = discovererMap(), k = R.pick(Object.keys(m).filter(k => m[k].length >= 2));
+        return { t:`Сколько объектов в реестре обнаружил(а) «${k}»? (scp by)`, ok:x => parseInt(x) === m[k].length }; },
+    R => { const L = SCP_OBJECTS.filter(s => parseDate(s.date)); let a, b; do { a = R.pick(L); b = R.pick(L); } while (a.id === b.id);
+        const d = Math.abs(Math.round((parseDate(a.date) - parseDate(b.date)) / 86400000));
+        return { t:`Сколько дней между обнаружением SCP-${a.id} и SCP-${b.id}? (scp compare)`, ok:x => parseInt(x) === d }; },
+    R => { const s = R.pick(guessPool()), c = getClass(s.class), r = getRisk(s.risk);
+        return { t:`Какой это SCP? Класс: ${c ? c.name : s.class}, риск: ${r ? r.name : s.risk}.\n  ${maskedDesc(s, 170)}\nОтвет — номер.`, ok:x => normalizeId(x.replace(/\D/g, '') || '-') === s.id }; },
+    R => { const p = R.pick(DAILY_PHRASES), k = R.ri(2, 20);
+        return { t:`Шифр Цезаря, сдвиг ${k} вперёд. Расшифруйте:\n  ${CIPHERS.caesar.enc(p, k)}`, ok:x => ye(x) === ye(p) }; },
+    R => { const p = R.pick(DAILY_PHRASES);
+        return { t:`Атбаш. Расшифруйте:\n  ${CIPHERS.atbash.enc(p)}`, ok:x => ye(x) === ye(p) }; },
+    R => { const p = R.pick(DAILY_PHRASES), key = R.pick(['lamp', 'noise', 'door', 'night', 'zenith']);
+        return { t:`Шифр Виженера, ключ «${key}». Расшифруйте:\n  ${CIPHERS.vigenere.enc(p, key)}`, ok:x => ye(x) === ye(p) }; },
+    R => { const w = R.pick(DAILY_WORDS);
+        return { t:`Base64 (латиница). Расшифруйте слово:\n  ${b64enc(w)}`, ok:x => x.trim().toLowerCase() === w }; },
+    R => { const w = R.pick(DAILY_WORDS);
+        return { t:`HEX. Расшифруйте слово:\n  ${hexenc(w)}`, ok:x => x.trim().toLowerCase() === w }; },
+    R => { const a = R.ri(3, 19), b = R.ri(3, 19), c = R.ri(2, 9), d = R.ri(5, 40);
+        return { t:`Посчитайте: (${a} + ${b}) × ${c} − ${d}`, ok:x => parseInt(x) === (a + b) * c - d }; },
+    R => { const n = R.ri(20, 250);
+        return { t:`Переведите ${n} в двоичную систему.`, ok:x => x.trim().replace(/^0b/i, '') === n.toString(2) }; },
+    R => { const n = R.ri(100, 4000);
+        return { t:`Переведите ${n} в шестнадцатеричную систему (строчными буквами).`, ok:x => x.trim().toLowerCase().replace(/^0x/, '') === n.toString(16) }; },
+    R => { const a = R.ri(2, 9), d = R.ri(2, 9);
+        return { t:`Продолжите ряд: ${a}, ${a + d}, ${a + 2 * d}, ${a + 3 * d}, …`, ok:x => parseInt(x) === a + 4 * d }; },
+    R => { const w = R.pick(Object.keys(COMMANDS).filter(k => !COMMANDS[k].secret && /^[a-z]{5,9}$/.test(k))), sh = shuffle(w.split(''), R.rng).join('');
+        return { t:`Составьте название команды терминала из букв: ${sh}`, ok:x => x.trim().toLowerCase() === w }; }
+];
+function buildDaily(today) { const R = mkR(today); return shuffle(DAILY_GENS, R.rng).slice(0, DAILY_QA).map(g => g(R)); }
+
+// задания-действия: mode 'max' — лучшее значение, 'sum' — накопление
+const ACTIONS = {
+    snake:   { mode:'max', mk:R => R.ri(5, 12), text:a => `Наберите ${a.goal} очков в змейке за одну игру.`,                 start:() => COMMANDS.snake.fn([]) },
+    maze:    { mode:'max', mk:R => R.ri(1, 2),  text:a => `Пройдите лабиринт уровня ${a.goal} или выше.`,                      start:a => COMMANDS.maze.fn([String(a.goal)]) },
+    hack:    { mode:'max', mk:R => R.ri(1, 3),  text:a => `Выиграйте взлом (hack) сложности ${a.goal} или выше.`,              start:a => COMMANDS.hack.fn([String(a.goal)]) },
+    memory:  { mode:'max', mk:R => R.ri(5, 7),  text:a => `Повторите в memory последовательность из ${a.goal} цифр.`,          start:() => COMMANDS.memory.fn([]) },
+    guess:   { mode:'max', mk:R => R.ri(3, 4),  text:a => `Ответьте верно минимум на ${a.goal} вопроса в guess (из 5).`,       start:() => COMMANDS.guess.fn(['mix']) },
+    read:    { mode:'sum', mk:R => R.ri(2, 4),  text:a => `Прочитайте файлы, которых вы ещё не открывали: ${a.goal} шт.` },
+    decrypt: { mode:'sum', mk:R => R.ri(1, 2),  text:a => `Расшифруйте .enc-файлы: ${a.goal} шт.`, need:() => state.x.level >= 1 }
+};
+function makeAction(today) {
+    const R = mkR(today + ':act'), kind = R.pick(Object.keys(ACTIONS).filter(k => !ACTIONS[k].need || ACTIONS[k].need()));
+    return { kind, goal:ACTIONS[kind].mk(R), mode:ACTIONS[kind].mode, n:0, done:false };
+}
+function dailyFinish() {
+    const D0 = state.x.daily, today = todayISO();
+    if (D0.done === today) return;
+    D0.streak = D0.last === yesterdayISO() ? D0.streak + 1 : 1; D0.best = Math.max(D0.best || 0, D0.streak); D0.last = today; D0.done = today; bump('dailyDone');
+    sfx('win'); print(`Задание дня выполнено! Серия: ${D0.streak} дн. (рекорд ${D0.best}).`, 'success'); saveState();
+}
+// игры и команды сообщают сюда о своих результатах
+function dailyHook(kind, val) {
+    const D0 = state.x.daily, a = D0.act, today = todayISO();
+    if (!a || a.done || D0.day !== today || D0.done === today || a.kind !== kind) return;
+    a.n = a.mode === 'max' ? Math.max(a.n, val) : a.n + val;
+    if (a.n >= a.goal) {
+        a.done = true; print('★ Задание дня: условие выполнено.', 'ach');
+        if (D0.step >= DAILY_QA) dailyFinish();
+    }
+    saveState();
+}
+
+def('daily', { d:'задание дня: вопросы и одно дело (серия по дням)', u:'daily', ex:['daily'], fn() {
     const D0 = state.x.daily, today = todayISO();
     if (D0.done === today) { print(`Сегодняшнее задание уже выполнено. Серия: ${D0.streak} дн., рекорд: ${D0.best}.`, 'success'); return print('Приходите завтра.', 'dim'); }
-    const rng = mulberry32(hashStr(today)), pick = a => a[Math.floor(rng() * a.length)], ri = (a, b) => a + Math.floor(rng() * (b - a + 1));
-    const s = pick(SCP_OBJECTS), k = ri(2, 20), phrase = pick(DAILY_PHRASES), a = ri(3, 19), b = ri(3, 19), c = ri(2, 9), dd = ri(5, 40);
-    const Q = [
-        { t:`SCP-${s.id} «${s.name}»: назовите класс объекта.`, ok:x => { const cl = findClass(x); return !!cl && cl.id === s.class; } },
-        { t:`Шифр Цезаря, сдвиг ${k} (вперёд). Расшифруйте:\n  ${CIPHERS.caesar.enc(phrase, k)}`, ok:x => x.trim().toLowerCase() === phrase },
-        { t:`Посчитайте: (${a} + ${b}) × ${c} − ${dd}`, ok:x => parseInt(x) === (a + b) * c - dd }
-    ];
-    let i = 0;
-    print(`═══ ЗАДАНИЕ НА ${dstr(new Date())} ═══`, 'head'); print('Три вопроса. q — выход (прогресс не сохраняется).', 'dim');
-    const ask = () => { print(''); print(`Вопрос ${i + 1}/3: ${Q[i].t}`, 'warn'); };
+    if (D0.day !== today) { D0.day = today; D0.step = 0; D0.act = makeAction(today); saveState(); }
+    const qs = buildDaily(today), a = D0.act, A = ACTIONS[a.kind], total = qs.length + 1;
+    print(`═══ ЗАДАНИЕ НА ${dstr(new Date())} · пунктов: ${total} ═══`, 'head');
+    const doAction = () => {
+        print(''); print(`Пункт ${total}/${total}: ${A.text(a)}`, 'warn');
+        if (a.done) { print('Условие уже выполнено сегодня.', 'success'); return dailyFinish(); }
+        if (a.n) print(`Прогресс: ${a.n}/${a.goal}`, 'dim');
+        if (A.start) { print('Запускаю…', 'dim'); A.start(a); }
+        else print('Сделайте это в любой момент сегодня. Условие засчитается само, и задание закроется.', 'dim');
+    };
+    if (D0.step >= qs.length) return doAction();
+    const ask = () => { print(''); print(`Пункт ${D0.step + 1}/${total}: ${qs[D0.step].t}`, 'warn'); };
+    print('q — выход (прогресс сохраняется).', 'dim');
     startGame({ name:'daily', prompt:'daily> ', onInput(line) {
         const x = line.trim(); if (!x) return;
-        if (x.toLowerCase() === 'q' || x.toLowerCase() === 'exit') return endGame('Задание отложено.');
-        if (!Q[i].ok(x)) { sfx('lose'); return print('Неверно. Попробуйте ещё раз.', 'error'); }
-        sfx('win'); print('Верно.', 'success'); i++;
-        if (i < Q.length) return ask();
-        D0.streak = D0.last === yesterdayISO() ? D0.streak + 1 : 1; D0.best = Math.max(D0.best || 0, D0.streak); D0.last = today; D0.done = today; bump('dailyDone');
-        print(`Задание выполнено! Серия: ${D0.streak} дн. (рекорд ${D0.best}).`, 'success'); endGame();
+        if (x.toLowerCase() === 'q' || x.toLowerCase() === 'exit') return endGame('Прогресс сохранён. Вернуться: daily');
+        if (!qs[D0.step].ok(x)) { sfx('lose'); return print('Неверно. Попробуйте ещё раз.', 'error'); }
+        sfx('win'); print('Верно.', 'success'); D0.step++; saveState();
+        if (D0.step < qs.length) return ask();
+        endGame(); doAction();
     }});
     ask();
 }});
@@ -2140,7 +2308,7 @@ def('memory', { d:'запомните последовательность ци�
         const g = state.game, x = line.trim().replace(/\s+/g, '');
         if (x.toLowerCase() === 'q' || x.toLowerCase() === 'exit') { endGame(`Лучший результат: ${st('memoryBest')}.`); return; }
         if (!g.accept) return;
-        if (x === seq) { sfx('win'); setMax('memoryBest', r); print(`Верно! (${r} цифр)`, 'success'); r++; round(); }
+        if (x === seq) { sfx('win'); setMax('memoryBest', r); print(`Верно! (${r} цифр)`, 'success'); dailyHook('memory', r); r++; round(); }
         else { sfx('lose'); print(`Ошибка. Было: ${seq}. Вы дошли до ${r - 1} цифр.`, 'error'); endGame(); }
     }});
     round();
@@ -2177,7 +2345,7 @@ def('snake', { d:'змейка (стрелки/WASD, p — пауза, q — в�
         dir = nd; const h = { x:snake[0].x + dir.x, y:snake[0].y + dir.y };
         if (h.x < 0 || h.y < 0 || h.x >= W || h.y >= H || snake.some(p => p.x === h.x && p.y === h.y)) return over();
         snake.unshift(h);
-        if (h.x === food.x && h.y === food.y) { score++; sfx('eat'); setMax('snakeBest', score); place(); } else snake.pop();
+        if (h.x === food.x && h.y === food.y) { score++; sfx('eat'); dailyHook('snake', score); setMax('snakeBest', score); place(); } else snake.pop();
         draw();
         if (score >= 15) checkAchievements();
     }, 130);
@@ -2213,7 +2381,7 @@ def('maze', { d:'лабиринт, уровни 1–3 (на 3-м — туман)
         if (M[k]) {
             const [dx, dy] = M[k];
             if (!grid[py + dy][px + dx]) { px += dx; py += dy; moves++; sfx('tick'); draw(); }
-            if (px === ex && py === ey) { sfx('win'); bump('mazeWin'); if (lv === 3) bump('mazeWin3'); print(`Выход найден за ${moves} шагов!`, 'success'); endGame(); }
+            if (px === ex && py === ey) { sfx('win'); bump('mazeWin'); dailyHook('maze', lv); if (lv === 3) bump('mazeWin3'); print(`Выход найден за ${moves} шагов!`, 'success'); endGame(); }
         }
         return true;
     }});
@@ -2277,7 +2445,7 @@ async function processCommand(raw) {
 
 // ---------- автодополнение ----------
 const SUBS = {
-    scp:['list','show','search','random','date','stats','sort','compare','timeline','by'],
+    scp:SCP_SUBS.map(s => s[0]),
     ach:['1','2','hidden'], theme:['list','random',...THEMES.map(t => t.id)], hack:['1','2','3'], maze:['1','2','3'],
     guess:['id','class','risk','mix','streak'], cipher:['list',...Object.keys(CIPHERS)], class:['list','risk',...SCP_CLASSES.map(c => c.id)],
     org:['list','tree'], history:['search','clear'], reset:['confirm','all'], sound:['on','off'], open:Object.keys(PAGE_MAP),
@@ -2369,20 +2537,26 @@ document.addEventListener('keydown', e => { if (document.activeElement !== input
 async function boot() {
     busy = true;
     const lines = [
-        `ZENITH BIOS v2.${CONFIG.version.replace(/\D/g, '').slice(0, 2)} · проверка памяти… OK`,
-        'Загрузка ядра ZENITH-NOISE… OK',
-        'Подключение к сети Фонда… OK',
-        'Проверка учётной записи guest… допуск G' + state.x.level,
-        `Терминал ${CONFIG.version} готов.`
+        `FOUNDATION BIOS ${CONFIG.bios}`,
+        'Memory check .......... OK',
+        'Boot device: /dev/zenith-01',
+        'Loading kernel ZENITH-NOISE ...... done',
+        'Mounting /secure .......... OK',
+        'Verifying signature ....... OK',
+        'Connecting to Foundation network ...... OK',
+        'Handshake with NODE: ZENITH-01 ............ ACCEPTED',
+        `Authentication: guest (read-only) · clearance G${state.x.level}`,
+        `Terminal ${CONFIG.version} ready.`
     ];
     for (const l of lines) await typeLine(l, 'dim', 6);
-    await typeLine('');
-    await typeLine('FOUNDATION SECURE TERMINAL', 'head');
-    await typeLine('Введите help для списка команд. Подсказка: readme.txt', 'dim');
-    if (isNight()) await typeLine('[ночной режим] Журналы сегодня разговорчивее.', 'warn');
+    print('');
+    print('FOUNDATION SECURE TERMINAL', 'head');
+    print("Type 'help' to list available commands. '??' for hint. First file to read: readme.txt", 'dim');
+    if (isNight()) print('[night mode] The logs are more talkative tonight.', 'warn');
     print('');
     busy = false;
     input.focus();
+}
 }
 function init() {
     applyTheme(state.theme);
