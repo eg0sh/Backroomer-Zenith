@@ -932,7 +932,7 @@ const ACHIEVEMENTS = [
     { id:'g1',  stage:2, name:'Первая ступень',     desc:'Получить гостевой допуск G1', check:() => state.x.level >= 1 },
     { id:'g2',  stage:2, name:'Вторая ступень',     desc:'Получить гостевой допуск G2', check:() => state.x.level >= 2 },
     { id:'g3',  stage:2, name:'Третья ступень',     desc:'Получить гостевой допуск G3', check:() => state.x.level >= 3 },
-    { id:'g4',  stage:2, name:'Четвертая ступень',       desc:'Получить гостевой допуск G4', check:() => state.x.level >= 4 },
+    { id:'g4',  stage:2, name:'Четвёртая ступень',       desc:'Получить гостевой допуск G4', check:() => state.x.level >= 4 },
     { id:'bad_pass', stage:2, name:'Мимо кассы',    desc:'Трижды ввести неверный пароль в login', check:() => st('badPass') >= 3 },
     // шифры
     { id:'dec_first', stage:2, name:'Первая расшифровка', desc:'Расшифровать первый .enc-файл', check:() => state.x.decrypted.length >= 1 },
@@ -996,7 +996,7 @@ const ACHIEVEMENTS = [
     { id:'dawn',      stage:2, hidden:true, name:'Рассвет',        desc:'Прочитать ночной файл .dawn.secret', check:() => st('dawn') >= 1 },
     { id:'lethe',     stage:2, hidden:true, name:'Последнее письмо',desc:'Прочитать письмо на узле LETHE-00', check:() => st('lethe') >= 1 },
     { id:'recluse',   stage:2, hidden:true, name:'Затворник',      desc:'Провести в одной сессии больше 30 минут', check:() => Date.now() - SESSION_START > 30 * 60000 },
-    { id:'stage2_complete', stage:2, stageEnd:2, name:'Надир', desc:'Получить все открытые достижения I этапа',
+    { id:'stage2_complete', stage:2, stageEnd:2, name:'Надир', desc:'Получить все открытые достижения II этапа',
       check:() => ACHIEVEMENTS.filter(a => a.stage === 2 && !a.hidden && a.id !== 'stage2_complete').every(a => state.unlocked[a.id]) }
 ];
 
@@ -1555,12 +1555,13 @@ function finishDecrypt({ n, base, abs, m, c }, key) {
         out.split('\n').slice(0, 6).forEach(l => print('  ' + l.slice(0, 70), 'error'));
         saveState(); return;
     }
-    addX('ciphers', m); dailyHook('decrypt', 1); sfx('unlock');
+    addX('ciphers', m); sfx('unlock');
     print(`Расшифровано: ${base} · ${c.label}${key !== null ? ' · ключ ' + key : ''}`, 'success');
     print('────────────────────────────────────────', 'dim');
     print(out);
     print('────────────────────────────────────────', 'dim');
     const first = addX('decrypted', base);
+    if (first) dailyHook('decrypt', 1);
     if (!inHome(abs)) state.filesRead.add(fileKey(abs));
     const home = state.x.home;
     if (!home.children.decrypted || home.children.decrypted.type !== 'dir') home.children.decrypted = D({});
