@@ -38,6 +38,30 @@ body{background:radial-gradient(ellipse at center,#0f1511 0%,#050605 70%,#000 10
 @media (max-width:700px){body{padding:0}.terminal{height:100vh;max-width:100%;border-radius:0;border:none}.achievement-popup{top:auto;bottom:1rem;right:1rem;left:1rem;max-width:none}}
 body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.04;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+/* ===== ОТСЧЁТ ===== */
+.countdown{white-space:normal;position:relative;margin:.9rem 0 1.1rem;padding:1rem 1.2rem 1.1rem;max-width:32rem;text-align:center;border:1px solid var(--fg-dim);border-radius:3px;background:rgba(127,127,127,.05);box-shadow:0 0 18px var(--fg-glow),inset 0 0 22px var(--fg-glow);animation:cdIn .8s ease-out both}
+.countdown::before,.countdown::after{content:'';position:absolute;width:10px;height:10px;border:2px solid var(--fg)}
+.countdown::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.countdown::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.cd-title{font-size:.95rem;font-weight:bold;letter-spacing:.45em;color:var(--fg)}
+.cd-sub{margin-top:.25rem;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--fg-dim)}
+.cd-time{display:flex;justify-content:center;align-items:flex-start;gap:.35rem;margin:.8rem 0 .7rem}
+.cd-unit{display:flex;flex-direction:column;align-items:center;min-width:3.6rem}
+.cd-unit b{font-size:2.6rem;line-height:1;font-weight:bold;color:var(--fg);text-shadow:0 0 10px var(--fg-glow),0 0 22px var(--fg-glow)}
+.cd-unit i{margin-top:.35rem;font-style:normal;font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--fg-dim)}
+.cd-sep{font-size:2.4rem;line-height:1;color:var(--fg-dim);animation:cdBlink 1s steps(2,start) infinite}
+.cd-bar{height:3px;background:rgba(127,127,127,.25)}
+.cd-bar span{display:block;width:0;height:100%;background:var(--fg);box-shadow:0 0 8px var(--fg-glow);transition:width .25s linear}
+.cd-unit b.flip{animation:cdFlip .35s ease-out}
+.countdown.final{border-color:var(--warn)}
+.countdown.final .cd-unit b{color:var(--warn);animation:cdPulse .5s ease-in-out infinite alternate}
+.countdown.final .cd-bar span{background:var(--warn)}
+.cd-done{margin:.8rem 0 .4rem;font-size:1.4rem;font-weight:bold;letter-spacing:.2em;color:var(--ok)}
+@keyframes cdIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes cdBlink{50%{opacity:.15}}
+@keyframes cdFlip{from{opacity:.35;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes cdPulse{from{opacity:1}to{opacity:.55}}
+@media (max-width:700px){.cd-unit b{font-size:2rem}.cd-unit{min-width:2.8rem}.cd-sep{font-size:1.8rem}}
 </style>
 </head>
 <body>
@@ -75,7 +99,8 @@ const CONFIG = {
     session: '#A7F3',
     prompt: '> ',
     defaultTheme: 'green',
-    bootSpeed: 120
+    bootSpeed: 120,
+    phase2: '2026-12-03T18:00:00+03:00'
 };
 
 // ----------------------------------------------------------------------------
@@ -86,7 +111,6 @@ const SCP_OBJECTS = DATA.scp.objects;
 const SCP_CLASSES = DATA.scp.classes;
 const RISK_CLASSES = DATA.scp.risks;
 const ORGANIZATIONS = DATA.orgs;
-  
 // ----------------------------------------------------------------------------
 //  6. ФАЙЛОВАЯ СИСТЕМА (симуляция)
 //  Структура: { type:'dir', children:{...} } или { type:'file', content:'...' }
@@ -1280,6 +1304,52 @@ let booting = true;
 document.addEventListener('click', () => { booting = false; });
 document.addEventListener('keydown', () => { booting = false; });
 
+  function showCountdown() {
+    if (!CONFIG.phase2) return;
+    const target = Date.parse(CONFIG.phase2);
+    if (isNaN(target)) return;
+    const el = document.createElement('div');
+    el.className = 'countdown';
+    el.innerHTML =
+        '<div class="cd-title">// PHASE 2 //</div>' +
+        '<div class="cd-sub">before launch</div>' +
+        '<div class="cd-time">' +
+            '<div class="cd-unit"><b data-u="h">--</b><i>часы</i></div><span class="cd-sep">:</span>' +
+            '<div class="cd-unit"><b data-u="m">--</b><i>минуты</i></div><span class="cd-sep">:</span>' +
+            '<div class="cd-unit"><b data-u="s">--</b><i>секунды</i></div>' +
+        '</div>' +
+        '<div class="cd-bar"><span></span></div>';
+    output.appendChild(el);
+    output.scrollTop = output.scrollHeight;
+    const u = { h: el.querySelector('[data-u="h"]'), m: el.querySelector('[data-u="m"]'), s: el.querySelector('[data-u="s"]') };
+    const bar = el.querySelector('.cd-bar span');
+    const put = (node, v) => {
+        const t = String(v).padStart(2, '0');
+        if (node.textContent === t) return;
+        node.textContent = t;
+        node.classList.remove('flip'); void node.offsetWidth; node.classList.add('flip');
+    };
+    let first = true;
+    const tick = () => {
+        if (!el.isConnected) { clearInterval(iv); return; }          // после clear таймер останавливается
+        const ms = target - Date.now();
+        if (ms <= 0) {
+            clearInterval(iv);
+            el.classList.remove('final'); el.classList.add('done');
+            el.innerHTML = '<div class="cd-title">// ФАЗА 2 //</div><div class="cd-done">ЗАПУСК ВЫПОЛНЕН</div><div class="cd-sub">Обновите страницу (F5)</div>';
+            if (!first) sfx('stageC');                               // звук только если время вышло прямо на глазах
+            return;
+        }
+        const s = Math.floor(ms / 1000);
+        put(u.h, Math.floor(s / 3600)); put(u.m, Math.floor(s % 3600 / 60)); put(u.s, s % 60);
+        bar.style.width = ((60 - s % 60) / 60 * 100) + '%';
+        el.classList.toggle('final', s < 60);
+        first = false;
+    };
+    const iv = setInterval(tick, 250);
+    tick();
+}
+  
 async function boot() {
     const lines = [
         'FOUNDATION BIOS v2.1.4',
@@ -1297,7 +1367,9 @@ async function boot() {
         printLine(l);
         if (booting) await new Promise(r => setTimeout(r, CONFIG.bootSpeed));
     }
-    await typeLine('PHASE II COMING TODAY...', 'warn')
+    for (const l of lines) await typeLine(l, 'dim', 6);
+        showCountdown();                      // ← добавить
+        print('');
     booting = false;
     input.focus();
     checkAchievements();
