@@ -1545,7 +1545,7 @@ function rawDecrypt(m, text, key) {
     out = out.replace(/[^\x20-\x7e\n]/g, '�');
     return out.trim() ? out : noise(text, 60);
 }
-const GATE = { caesar:2, vigenere:3 };   // сложность hack при подборе ключа
+const GATE = { caesar: 3 }
 
 function finishDecrypt({ n, base, abs, m, c }, key) {
     const out = rawDecrypt(m, textOf(n), key);
