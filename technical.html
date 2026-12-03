@@ -979,7 +979,6 @@ const ACHIEVEMENTS = [
     { id:'org_contact', stage:1, name:'Контакт', desc:'Изучить 3 организации', check:() => state.orgsViewed.size >= 3 },
     { id:'org_network', stage:1, name:'Связной', desc:'Изучить все организации', check:() => state.orgsViewed.size >= ORGANIZATIONS.length },
     { id:'night_owl', stage:1, name:'Ночная смена', desc:'Войти с 23:00 до 4:00', check:() => { const h = hourNow(); return h >= 23 || h < 4; } },
-    { id:'early_bird', stage:1, name:'Ранняя пташка', desc:'Войти с 4:00 до 7:00', check:() => { const h = hourNow(); return h >= 4 && h < 7; } },
     { id:'theme_master', stage:1, name:'Эстет', desc:'Сменить тему 5 раз', check:() => state.themesChanged >= 5 },
     { id:'mathematician', stage:1, name:'Математик', desc:'Ввести 42', check:() => state.uniqueCommands.has('42') },
     { id:'traveller', stage:1, name:'Путешественник', desc:'Открыть 3 страницы', check:() => state.pagesOpened.size >= 3 },
@@ -998,8 +997,9 @@ const ACHIEVEMENTS = [
     { id:'secret_reader', stage:1, name:'Тайный читатель', desc:'Прочитать .secret файл', check:() => [...state.filesRead].some(p => p.endsWith('.secret')) },
     { id:'hacker', stage:1, name:'Хакер', desc:'Выиграть в hack', check:() => st('hackWin') >= 1 },
     { id:'guesser', stage:1, name:'Знаток', desc:'Набрать 4+ в guess', check:() => st('guessWin') >= 1 },
-    { id:'stage1_complete', stage:1, stageEnd:1, name:'Всё под контролем', desc:'Получить все достижения I этапа',
-      check:() => ACHIEVEMENTS.filter(a => a.stage === 1 && !a.stageEnd).every(a => state.unlocked[a.id]) },
+    { id:'early_bird', stage:1, hidden: true, name:'Ранняя пташка', desc:'Войти с 4:00 до 8:00', check:() => { const h = hourNow(); return h >= 4 && h < 8; } },
+    { id:'stage1_complete', stage:1, stageEnd:1, name:'Всё под контролем', desc:'Получить все открытые достижения I этапа',
+      check:() => ACHIEVEMENTS.filter(a => a.stage === 1 && !a.hidden && a.id !== 'stage1_complete').every(a => state.unlocked[a.id]) }
 
     // ---------------------------- ЭТАП II ----------------------------
     // допуск
@@ -1070,7 +1070,7 @@ const ACHIEVEMENTS = [
     { id:'dawn',      stage:2, hidden:true, name:'Рассвет',        desc:'Прочитать ночной файл .dawn.secret', check:() => st('dawn') >= 1 },
     { id:'lethe',     stage:2, hidden:true, name:'Последнее письмо',desc:'Прочитать письмо на узле LETHE-00', check:() => st('lethe') >= 1 },
     { id:'recluse',   stage:2, hidden:true, name:'Затворник',      desc:'Провести в одной сессии больше 30 минут', check:() => Date.now() - SESSION_START > 30 * 60000 },
-    { id:'stage2_complete', stage:2, stageEnd:2, name:'Надир', desc:'Получить все открытые достижения II этапа',
+    { id:'stage2_complete', stage:2, stageEnd:2, name:'Берег Леты', desc:'Получить все открытые достижения II этапа',
       check:() => ACHIEVEMENTS.filter(a => a.stage === 2 && !a.hidden && a.id !== 'stage2_complete').every(a => state.unlocked[a.id]) }
 ];
 
