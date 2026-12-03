@@ -2549,9 +2549,9 @@ async function boot() {
         `Terminal ${CONFIG.version} ready.`
     ];
     for (const l of lines) await typeLine(l, 'dim', 6);
-    print('');
-    print('FOUNDATION SECURE TERMINAL', 'head');
-    print("Type 'help' to list available commands. '??' for hint. First file to read: readme.txt", 'dim');
+    await typeLine('');
+    await typeLine('FOUNDATION SECURE TERMINAL', 'head');
+    await typeLine("Type 'help' to list available commands. '??' for hint. First file to read: readme.txt", 'dim');
     if (isNight()) print('[night mode] The logs are more talkative tonight.', 'warn');
     print('');
     busy = false;
