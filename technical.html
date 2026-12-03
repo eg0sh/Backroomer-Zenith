@@ -1078,6 +1078,7 @@ const stage1Done = () => !!state.unlocked.stage1_complete;
 const pendingAchLines = [];
 let checking = false, again = false;
 
+let catchUp = null;
 async function checkAchievements() {
     if (checking) { again = true; return; }
     checking = true;
@@ -1092,15 +1093,15 @@ async function checkAchievements() {
                 if (ok) await unlockAchievement(a);
             }
         } while (again);
-    } finally { checking = false;
-               if (catchUp) {
-                 const n = catchUp.length; catchUp = null;
-                 if (n) { sfx('ach'); print(`Этап II: засчитано достижений — ${n} (всё, что вы уже сделали). Смотрите: ach 2`, 'ach'); }
+    } finally {
+        checking = false;
+        if (catchUp) {
+            const n = catchUp.length; catchUp = null;
+            if (n) { sfx('ach'); print(`Этап II: засчитано достижений — ${n} (всё, что вы уже сделали). Смотрите: ach 2`, 'ach'); }
+        }
     }
 }
-}
 
-let catchUp = null
 async function unlockAchievement(a) {
     state.unlocked[a.id] = Date.now();
     saveState();
