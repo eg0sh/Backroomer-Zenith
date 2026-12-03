@@ -167,7 +167,7 @@ const CIPHERS = {
     atbash:   { label:'Атбаш',         key:null, enc:t=>mapChars(t,atbashChar), dec:t=>mapChars(t,atbashChar) },
     b64:      { label:'Base64',        key:null, enc:t=>wrap(b64enc(t)), dec:b64dec },
     hex:      { label:'HEX',           key:null, enc:t=>wrap(hexenc(t)), dec:hexdec },
-    vigenere: { label:'Шифр Виженера', key:'word',   enc:(t,k)=>vigenere(t,k,false), dec:(t,k)=>vigenere(t,k,true) }
+    vigenere: { label:'Шифр Виженера', key:'word', noBrute:true, enc:(t,k)=>vigenere(t,k,false), dec:(t,k)=>vigenere(t,k,true) }
 };
 
 // ----------------------------------------------------------------------------
@@ -1587,6 +1587,7 @@ def('decrypt', { d:'расшифровать файл выбранным мет�
     if (!c) return err('Неизвестный метод. Список: cipher list');
     const ctx = { n, base, abs, m, c };
     if (c.key && args[2] === undefined) {
+        if (c.noBrute) return err(`${c.label}: без ключа не расшифровать, подобрать его нельзя. Ключ нужно найти.`);
         print(`Ключ не указан. Запущен подбор ключа (${c.label})…`, 'warn');
         return runHack(GATE[m] || 2, () => {
             const real = m === n.enc.method;
