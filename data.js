@@ -355,7 +355,7 @@ const DATA = (() => {
         { id: 'Ф.14', phaseId: 'fleet', name: 'Ледокол для R/V Spectrum', startDate: null, endDate: null, pct: 0,
             description: 'Ледокрл, предназначенный для обеспечения прохода R/V Spectrum сквозь дедчной покров в зимний период.',
             characteristics: 'Ледокол, имеющий равнозначные с Ф.11 характеристики, но увеличенный в 1.5 раза.',
-            dependencies: ['Ф.1', 'Ф.4']
+            dependencies: ['Ф.1', 'Ф.4'] }
     ];
     const budgetByPhase = { p1: 500, p2: 294, p3: 520, p4: 686, p5: 0, fleet: 0 };
     const spentByPhase = { p1: 500, p2: 294, p3: 520, p4: 0, p5: 0, fleet: 0 };
