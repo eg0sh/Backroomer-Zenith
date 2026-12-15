@@ -1192,23 +1192,23 @@
             document.getElementById('totalCount').textContent = all.length;
             document.getElementById('lastUpdate').textContent = new Date().toLocaleString('ru-RU', {
                 const banner = document.getElementById('completeBanner');
-                if (isDone(all)) {
-                    const lastEnd = all.map(s => s.endDate).filter(Boolean).sort().pop();
-                    banner.innerHTML = `✅ Sentinel завершён · Все ${all.length} подэтапов выполнены · Дата завершения: ${formatDate(lastEnd)}`;
-                    banner.style.display = 'block';
-                } else {
-                    banner.style.display = 'none';
-                }
-                const totalEl = document.getElementById('totalProgress');
-                const totalLabel = document.getElementById('totalLabel');
-                if (isDone(all)) {
-                    totalLabel.textContent = 'Статус';
-                    totalEl.textContent = '🏆 Завершён';
-                } else {
-                    totalLabel.textContent = 'Общий прогресс';
-                }
                 day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
             });
+            if (isDone(all)) {
+                const lastEnd = all.map(s => s.endDate).filter(Boolean).sort().pop();
+                banner.innerHTML = `✅ Sentinel завершён · Все ${all.length} подэтапов выполнены · Дата завершения: ${formatDate(lastEnd)}`;
+                banner.style.display = 'block';
+            } else {
+                banner.style.display = 'none';
+            }
+            const totalEl = document.getElementById('totalProgress');
+            const totalLabel = document.getElementById('totalLabel');
+            if (isDone(all)) {
+                totalLabel.textContent = 'Статус';
+                totalEl.textContent = '🏆 Завершён';
+            } else {
+                totalLabel.textContent = 'Общий прогресс';
+            }
             renderAnalytics();
         }
 
