@@ -1092,7 +1092,7 @@
             const total = fleetPhases.length;
             const completed = fleetPhases.filter(s => s.pct >= 100).length;
             const start = formatDate(fleetPhases[0].startDate);
-            const end = formatDate(fleetPhases[0].endDate);
+            const end = formatDate(fleetPhases[13].endDate);
             const budget = budgetByPhase.fleet ? '$' + budgetByPhase.fleet + ' млн' : '—';
 
             detailsEl.innerHTML = `
