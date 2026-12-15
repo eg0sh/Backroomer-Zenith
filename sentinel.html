@@ -436,6 +436,18 @@
             box-shadow: 0 0 20px rgba(255,255,255,0.05), inset 0 0 8px rgba(0,0,0,0.5);
             overflow: visible;
         }
+        .complete-banner {
+            margin-bottom: 20px;
+            padding: 16px 24px;
+            border-radius: 16px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 600;
+            color: #2a1a00;
+            background: linear-gradient(135deg, #f7e05e, #e67e22);
+            box-shadow: 0 0 40px rgba(245,176,65,0.4);
+            animation: fadeInUp 0.6s ease;
+        }
         .seg-fill {
             position: absolute;
             top: 0;
@@ -446,6 +458,16 @@
             transition: width 0.8s cubic-bezier(0.4,0,0.2,1), left 0.8s cubic-bezier(0.4,0,0.2,1);
             width: 0%;
             left: 0%;
+        }
+        .seg-fill.complete {
+            background: linear-gradient(90deg, #f7e05e, #e67e22, #f7e05e);
+            background-size: 200% 100%;
+            animation: shimmer 2.5s linear infinite;
+            box-shadow: 0 0 24px rgba(245,176,65,0.6);
+        }
+        @keyframes shimmer {
+            from { background-position: 200% 0; }
+            to   { background-position: -200% 0; }
         }
 
         /* Кружки на линии */
@@ -536,6 +558,15 @@
         .timeline-dot.pending .dot-sub {
             opacity: 0.55;
         }
+
+        .timeline-dot.complete {
+            background: linear-gradient(135deg, #f7e05e, #e67e22);
+            border-color: #ffd86b;
+            color: #2a1a00;
+            text-shadow: none;
+            box-shadow: 0 0 40px rgba(245,176,65,0.7), inset 0 0 20px rgba(255,255,255,0.3);
+        }
+        .timeline-dot.complete .dot-pct::after { content: ' ✓'; }
 
         .timeline-dot:hover {
             transform: translate(-50%, -50%) scale(1.1);
@@ -755,7 +786,7 @@
             <div class="header-left"><h1>Sentinel</h1></div>
             <div class="header-right">
                 <div class="stat-badge">
-                    <span class="label">Общий прогресс</span>
+                    <span class="label" id="totalLabel">Общий прогресс</span>
                     <span class="num gold" id="totalProgress">0%</span>
                 </div>
                 <div class="stat-badge">
@@ -779,6 +810,7 @@
         </div>
 
         <!-- ===== TIMELINE ===== -->
+        <div class="complete-banner" id="completeBanner" style="display:none;"></div>
         <div class="timeline-wrapper">
             <div class="timeline-track" id="timelineTrack">
                 <div class="timeline-line">
@@ -876,6 +908,10 @@
             return Math.round(arr.reduce((a, s) => a + s.pct, 0) / arr.length);
         }
 
+        function isDone(arr) {
+            return arr.length > 0 && arr.every(s => s.pct >= 100);
+        }
+
         // ===== TIMELINE =====
         function renderTimeline() {
             const track = document.getElementById('timelineTrack');
@@ -898,6 +934,7 @@
 
                 const dot = document.createElement('div');
                 dot.className = `timeline-dot ${status.status}`;
+                if (isDone(part.phases)) dot.classList.add('complete');
                 dot.style.left = x + '%';
                 dot.dataset.partId = part.id;
                 dot.setAttribute('tabindex', '0');
@@ -942,6 +979,7 @@
             const fillWidth = (firstProgress / 100) * segmentWidth;
             fill.style.left = leftPos + '%';
             fill.style.width = fillWidth + '%';
+            fill.classList.toggle('complete', parts.every(p => isDone(p.phases)));
         }
 
         // ===== INFO PANEL =====
@@ -991,7 +1029,7 @@
                     <div class="phase-meta">
                         <span>Начало: ${start}</span>
                     </div>
-                    <span class="phase-progress">${progress}%</span>
+                    <span class="phase-progress">${isDone(part.phases) ? '✓ Готово' : progress + '%'}</span>
                 `;
                 block.appendChild(header);
 
@@ -1153,6 +1191,22 @@
             document.getElementById('completedCount').textContent = completed;
             document.getElementById('totalCount').textContent = all.length;
             document.getElementById('lastUpdate').textContent = new Date().toLocaleString('ru-RU', {
+                const banner = document.getElementById('completeBanner');
+                if (isDone(all)) {
+                    const lastEnd = all.map(s => s.endDate).filter(Boolean).sort().pop();
+                    banner.innerHTML = `✅ Sentinel завершён · Все ${all.length} подэтапов выполнены · Дата завершения: ${formatDate(lastEnd)}`;
+                    banner.style.display = 'block';
+                } else {
+                    banner.style.display = 'none';
+                }
+                const totalEl = document.getElementById('totalProgress');
+                const totalLabel = document.getElementById('totalLabel');
+                if (isDone(all)) {
+                    totalLabel.textContent = 'Статус';
+                    totalEl.textContent = '🏆 Завершён';
+                } else {
+                    totalLabel.textContent = 'Общий прогресс';
+                }
                 day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
             });
             renderAnalytics();
