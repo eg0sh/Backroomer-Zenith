@@ -21,6 +21,24 @@ const DATA = (() => {
             { id: 'space', label: 'Космос', color: '#0a0a2a' },
             { id: 'retro', label: 'Ретро', color: '#f0e8d0' }
         ];
+
+    // САЙТ (тексты и ссылки главной страницы)
+    const site = {
+        projects: [
+            { key:'arion',    title:'Arion',    icon:'⛰️', desc:'Нефтегазовая компания Zenith',            href:'arion.html' },
+            { key:'sentinel', title:'Sentinel', icon:'🛡️', desc:'Военная оборонительная структура Zenith', href:'sentinel.html' },
+            { key:'atlas',    title:'Atlas',    icon:'🚁', desc:'Техникопроизводственная компания Zenith', href:'atlas.html' },
+            { key:'solaris',  title:'Solaris',  icon:'🚀', desc:'Космическая программа Zenith',            href:'solaris.html' }
+        ],
+        scp: { icon:'📁', title:'SCP Foundation', desc:'База данных SCP Фонда (не относится к Zenith)', href:'SCP-menu.html' },
+        backstage: {
+            title: 'Закулисье',
+            href: 'analysis.html',
+            oilUnit: 'USD / барр.',
+            headline: 'Война Смертомолей и Спортиков',   // пример: возьмите актуальное из analysis.html
+            text: 'Краткое описание главного события.'    // пример
+        }
+    };
   
     // 2. ARION
     const phases = [
