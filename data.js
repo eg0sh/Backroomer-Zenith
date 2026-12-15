@@ -3202,5 +3202,5 @@ P.S. Шум не враг. Он просто не умеет иначе. Поп�
         }
     };
 
-    return { meta, themes, arion, sentinel, scp, orgs, atlas, solaris, terminal };
+    return { meta, themes, arion, sentinel, scp, orgs, atlas, solaris, terminal, site };
 })();
