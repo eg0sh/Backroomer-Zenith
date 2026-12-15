@@ -375,8 +375,8 @@ const DATA = (() => {
             characteristics: 'Ледокол, имеющий равнозначные с Ф.11 характеристики, но увеличенный в 1.5 раза.',
             dependencies: ['Ф.1', 'Ф.4'] }
     ];
-    const budgetByPhase = { p1: 500, p2: 294, p3: 520, p4: 250, p5: 439, fleet: 0 };
-    const spentByPhase = { p1: 500, p2: 294, p3: 520, p4: 250, p5: 0, fleet: 0 };
+    const budgetByPhase = { p1: 500, p2: 294, p3: 520, p4: 250, p5: 670, fleet: 766 };
+    const spentByPhase = { p1: 500, p2: 294, p3: 520, p4: 250, p5: 0, fleet: 766 };
 
     const arion = {
         phases, subPhases, fleetPhases, budgetByPhase, spentByPhase,
